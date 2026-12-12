@@ -48,7 +48,13 @@
     "StarterPlayer": {
       "StarterPlayerScripts": {
         "$className":"StarterPlayerScripts",
-        "$path": "src/client"
+        "ClientWeaponSystem": {
+          "$className":"Folder",
+          "Scripts": {
+            "$path": "src/client/Scripts"
+          }
+        }
+        
       },
       "StarterCharacterScripts": {
         "$className":"StarterCharacterScripts",
