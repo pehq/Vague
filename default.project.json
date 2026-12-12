@@ -5,17 +5,43 @@
 
     "ReplicatedStorage": {
       "SharedWeaponSystem": {
-        "$path": "src/shared/SharedWeaponSystem",
+        "$className": "Folder",
+        "LocalDependencies": {
+          "$path": "src/shared/SharedWeaponSystem/LocalDependencies"
+        },
+
+        "Utils": {
+          "$path": "src/shared/SharedWeaponSystem/Utils"
+        },
+
+        "VFX": {
+          "$path": "src/shared/SharedWeaponSystem/VFX"
+        },
+
+        "WeaponData": {
+          "$path": "src/shared/SharedWeaponSystem/WeaponData"
+        },
+
         "Packages": {
           "$path": "Packages"
         }
       }
-      
     },
 
     "ServerScriptService": {
         "ServerWeaponSystem": {
-          "$path": "src/server/ServerWeaponSystem"
+          "$className": "Folder",
+          "FiringStyle": {
+            "$path": "src/server/ServerWeaponSystem/FiringStyle"
+          },
+
+          "Rays": {
+            "$path": "src/server/ServerWeaponSystem/Rays"
+          },
+
+          "Scripts": {
+            "$path": "src/server/ServerWeaponSystem/Scripts"
+          }
         }
     },
 
