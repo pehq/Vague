@@ -1,0 +1,33 @@
+{
+  "name": "Vague",
+  "tree": {
+    "$className": "DataModel",
+
+    "ReplicatedStorage": {
+      "SharedWeaponSystem": {
+        "$path": "src/shared/SharedWeaponSystem",
+        "Packages": {
+          "$path": "Packages"
+        }
+      }
+      
+    },
+
+    "ServerScriptService": {
+        "ServerWeaponSystem": {
+          "$path": "src/server/ServerWeaponSystem"
+        }
+    },
+
+    "StarterPlayer": {
+      "StarterPlayerScripts": {
+        "$className":"StarterPlayerScripts",
+        "$path": "src/client"
+      },
+      "StarterCharacterScripts": {
+        "$className":"StarterCharacterScripts",
+        "$path": "src/character"
+      }
+    }
+  }
+}
