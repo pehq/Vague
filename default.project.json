@@ -20,18 +20,7 @@
 
     "ServerScriptService": {
         "ServerWeaponSystem": {
-          "$className": "Folder",
-          "FiringStyle": {
-            "$path": "src/server/ServerWeaponSystem/FiringStyle"
-          },
-
-          "Rays": {
-            "$path": "src/server/ServerWeaponSystem/Rays"
-          },
-
-          "Scripts": {
-            "$path": "src/server/ServerWeaponSystem/Scripts"
-          }
+          "$path": "src/server/ServerWeaponSystem"
         }
     },
 
