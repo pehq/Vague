@@ -1,3 +1,6 @@
 [submodule "RollbackHitbox"]
 	path = RollbackHitbox
 	url = https://github.com/michaelvqq/RollbackHitbox
+[submodule "lib/RollbackHitbox"]
+	path = lib/RollbackHitbox
+	url = https://github.com/michaelvqq/RollbackHitbox
