@@ -20,7 +20,8 @@
 
     "ServerScriptService": {
         "ServerWeaponSystem": {
-          "$path": "src/server/ServerWeaponSystem"
+          "$path": "src/server/ServerWeaponSystem",
+          "$ignoreUnknownInstances": true
         }
     },
 
