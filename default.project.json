@@ -5,23 +5,8 @@
 
     "ReplicatedStorage": {
       "SharedWeaponSystem": {
-        "$className": "Folder",
-
-        "Utils": {
-          "$path": "src/shared/SharedWeaponSystem/Utils"
-        },
-
-        "VFX": {
-          "$path": "src/shared/SharedWeaponSystem/VFX"
-        },
-
-        "WeaponData": {
-          "$path": "src/shared/SharedWeaponSystem/WeaponData"
-        },
-
-        "Packages": {
-          "$path": "Packages"
-        }
+        "$path": "src/shared/SharedWeaponSystem",
+        "$ignoreUnknownInstances": true
       }
     },
 
@@ -40,6 +25,20 @@
             "$path": "src/server/ServerWeaponSystem/Scripts"
           }
         }
+    },
+
+    "StarterPlayer": {
+      "StarterCharacterScripts": {
+        "$path": "src/character"
+      },
+      
+      "StarterPlayerScripts": {
+        "$className": "StarterPlayerScripts",
+        "ClientWeaponSystem": {
+          "$ignoreUnknownInstances": true,
+          "$path": "src/client/ClientWeaponSystem"
+        }
+      }
     }
   }
 }
