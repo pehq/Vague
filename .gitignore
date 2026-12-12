@@ -6,4 +6,10 @@
 /*.rbxl.lock
 
 sourcemap.json
-sourcemap.json
+
+/bin
+/old
+/Packages
+
+*.bat
+*.exe
