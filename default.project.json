@@ -6,9 +6,6 @@
     "ReplicatedStorage": {
       "SharedWeaponSystem": {
         "$className": "Folder",
-        "LocalDependencies": {
-          "$path": "src/shared/SharedWeaponSystem/LocalDependencies"
-        },
 
         "Utils": {
           "$path": "src/shared/SharedWeaponSystem/Utils"
@@ -43,23 +40,6 @@
             "$path": "src/server/ServerWeaponSystem/Scripts"
           }
         }
-    },
-
-    "StarterPlayer": {
-      "StarterPlayerScripts": {
-        "$className":"StarterPlayerScripts",
-        "ClientWeaponSystem": {
-          "$className":"Folder",
-          "Scripts": {
-            "$path": "src/client/Scripts"
-          }
-        }
-        
-      },
-      "StarterCharacterScripts": {
-        "$className":"StarterCharacterScripts",
-        "$path": "src/character"
-      }
     }
   }
 }

@@ -2,7 +2,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
 
 local SharedFolder = ReplicatedStorage.SharedWeaponSystem
-local SystemFolder = script.Parent
+local SystemFolder = script.Parent.Parent
 local Bindables = SystemFolder.Bindables
 local Remotes = SharedFolder.Remotes
 local Utils = SharedFolder.Utils

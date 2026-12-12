@@ -195,16 +195,6 @@ end
 Players.PlayerAdded:Connect(function(plr)
 	local charAdded = nil
 	charAdded = plr.CharacterAdded:Connect(function(char)
-		--Rollback Hitbox
-		char:WaitForChild("HumanoidRootPart")
-		char:WaitForChild("Head")
-		
-		RollbackHitbox.AttachHitboxes(char)
-		RollbackHitbox.RegisterCharacter(char)
-		
-		char:WaitForChild("Humanoid").Died:Once(function()
-			RollbackHitbox.UnregisterCharacter(char)
-		end)
 		
 		CharEquippedGun[char] = false
 		
@@ -403,8 +393,6 @@ local fpscounter = 0 --Debug variable
 
 --Everything gets handled through a loop.
 RunService.Heartbeat:Connect(function(dt)
-	--Rollback Hitbox
-	RollbackHitbox.RecordAll(workspace:GetServerTimeNow())
 	
 	debug.profilebegin("MEIN GUN")
 	for i, tool in ipairs(ActiveGuns) do
