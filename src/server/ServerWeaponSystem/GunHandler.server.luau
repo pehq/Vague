@@ -23,7 +23,7 @@ local ShotgunFiring = require(SystemFolder.FiringStyle.Shotgun)
 
 local WeaponCache = require(SharedFolder.Scripts.WeaponDataCache)
 
-local RollbackHitbox = require(SystemFolder.Lib.RollbackHitbox.init)
+local RollbackHitbox = require(SharedFolder.Packages.RollbackHitbox)
 
 local FiringStyles = {}
 for i, v in pairs(SystemFolder.FiringStyle:GetChildren()) do
