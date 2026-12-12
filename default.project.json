@@ -21,7 +21,12 @@
     "ServerScriptService": {
         "ServerWeaponSystem": {
           "$path": "src/server/ServerWeaponSystem",
-          "$ignoreUnknownInstances": true
+          "$ignoreUnknownInstances": true,
+
+          "ServerDependencies": {
+            "$path": "ServerDependencies",
+            "RollbackHitbox": { "$path": "lib/RollbackHitbox/src" }
+          }
         }
     },
 
