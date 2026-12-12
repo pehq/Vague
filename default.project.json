@@ -6,7 +6,11 @@
     "ReplicatedStorage": {
       "SharedWeaponSystem": {
         "$path": "src/shared/SharedWeaponSystem",
-        "$ignoreUnknownInstances": true
+        "$ignoreUnknownInstances": true,
+
+        "Packages": {
+          "$path": "Packages"
+        }
       }
     },
 
