@@ -5,9 +5,9 @@ registry = "test"
 [[package]]
 name = "gamer/vague"
 version = "0.1.0"
-dependencies = [["RollbackHitbox", "michaelvqq/rollbackhitbox@0.1.0"]]
+dependencies = [["Signal", "sleitnick/signal@2.0.3"]]
 
 [[package]]
-name = "michaelvqq/rollbackhitbox"
-version = "0.1.0"
+name = "sleitnick/signal"
+version = "2.0.3"
 dependencies = []
