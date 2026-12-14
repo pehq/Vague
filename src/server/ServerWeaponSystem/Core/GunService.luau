@@ -1,0 +1,222 @@
+--!nonstrict
+-- Finds every gun, owns the Gun objects, and steps the ones that are firing.
+--
+-- A gun is any Tool tagged with Names.Tags.Gun that sits in a player's Backpack
+-- or in a character. Because discovery goes through CollectionService, tools
+-- added later, or by other scripts, are picked up without any per-player
+-- Backpack/StarterGear wiring.
+
+local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local SharedFolder = ReplicatedStorage:WaitForChild("SharedWeaponSystem")
+local Names = require(SharedFolder.Names)
+local WeaponCache = require(SharedFolder.Scripts.WeaponDataCache)
+local validateWeaponData = require(SharedFolder.Utils.validateWeaponData)
+local Gun = require(script.Parent.Gun)
+local Presentation = require(script.Parent.Presentation)
+
+local GunService = {}
+
+local guns: { [Tool]: any } = {} -- every configured gun, by tool
+local equipped: { [Model]: any } = {} -- the gun each character is holding
+local firing: { [any]: boolean } = {} -- guns that are firing right now
+local pending: { [Tool]: RBXScriptConnection } = {} -- tagged tools not yet in a player's hands
+local aims: { [Player]: { position: Vector3, time: number? } } = {}
+
+-- A character is a Model with a Humanoid (players and NPCs alike).
+local function asCharacter(instance: Instance?): Model?
+	if instance and instance:IsA("Model") and instance:FindFirstChildOfClass("Humanoid") then
+		return instance
+	end
+	return nil
+end
+
+local function isUsable(tool: Tool): boolean
+	local parent = tool.Parent
+	if not parent then
+		return false
+	end
+	if parent:IsA("Backpack") then
+		return parent.Parent ~= nil and parent.Parent:IsA("Player")
+	end
+	return asCharacter(parent) ~= nil
+end
+
+local function onEquipped(gun)
+	local character = asCharacter(gun.Tool.Parent)
+	if not character then
+		return
+	end
+
+	equipped[character] = gun
+	gun:Equip(character)
+
+	-- Use the last aim the player reported before they equipped.
+	local player = Players:GetPlayerFromCharacter(character)
+	local aim = player and aims[player]
+	if aim then
+		gun:SetAim(aim.position, aim.time)
+	end
+end
+
+local function onUnequipped(gun)
+	local character = gun.Character
+	if character and equipped[character] == gun then
+		equipped[character] = nil
+	end
+	firing[gun] = nil
+	gun:Unequip()
+end
+
+local function remove(gun)
+	onUnequipped(gun)
+	guns[gun.Tool] = nil
+	gun:Destroy()
+end
+
+local function configure(tool: Tool)
+	if guns[tool] then
+		return
+	end
+
+	local dataName = tool:GetAttribute(Names.Attributes.WeaponData)
+	if typeof(dataName) ~= "string" then
+		warn(`[Vague] {tool:GetFullName()} has no "{Names.Attributes.WeaponData}" attribute; it will not work as a gun`)
+		return
+	end
+
+	local loaded, data = pcall(WeaponCache.Get, dataName)
+	if not loaded then
+		warn(`[Vague] {tool:GetFullName()}: {data}`)
+		return
+	end
+
+	local problems = validateWeaponData(data)
+	if #problems > 0 then
+		warn(`[Vague] weapon data "{dataName}" is invalid: {table.concat(problems, "; ")}`)
+		return
+	end
+
+	local gun = Gun.new(tool, dataName, data)
+	guns[tool] = gun
+	Presentation.attach(gun)
+
+	local trove = gun.Trove
+	trove:Connect(tool.Equipped, function()
+		onEquipped(gun)
+	end)
+	trove:Connect(tool.Unequipped, function()
+		onUnequipped(gun)
+	end)
+	trove:Connect(tool.AncestryChanged, function()
+		-- Covers a tool leaving its holder without an Unequipped event.
+		if gun.Character and tool.Parent ~= gun.Character then
+			onUnequipped(gun)
+		end
+	end)
+	trove:Connect(tool.Destroying, function()
+		remove(gun)
+	end)
+	trove:Connect(gun.TriggerChanged, function(held)
+		firing[gun] = if held then true else nil
+	end)
+
+	tool:AddTag(Names.Tags.Configured) -- clients wait for this before reading attributes
+
+	-- The tool may already be in a character's hands (the player spawned with it).
+	if asCharacter(tool.Parent) then
+		onEquipped(gun)
+	end
+end
+
+local function onTagged(tool: Instance)
+	if not tool:IsA("Tool") or guns[tool] or pending[tool] then
+		return
+	end
+
+	if isUsable(tool) then
+		configure(tool)
+		return
+	end
+
+	-- Not in anyone's Backpack or character yet (e.g. sitting in StarterPack or
+	-- ServerStorage). Wait until it moves somewhere usable.
+	local connection
+	connection = tool.AncestryChanged:Connect(function()
+		if isUsable(tool) then
+			connection:Disconnect()
+			pending[tool] = nil
+			configure(tool)
+		elseif not tool:IsDescendantOf(game) then
+			connection:Disconnect()
+			pending[tool] = nil
+		end
+	end)
+	pending[tool] = connection
+end
+
+-- The gun the player is holding, or nil.
+function GunService.getEquipped(player: Player): any?
+	local character = player.Character
+	return character and equipped[character]
+end
+
+-- Remember where a player is aiming, and pass it to the gun they are holding.
+function GunService.setAim(player: Player, position: Vector3, clientTime: number?)
+	aims[player] = { position = position, time = clientTime }
+
+	local gun = GunService.getEquipped(player)
+	if gun then
+		gun:SetAim(position, clientTime)
+	end
+end
+
+function GunService.shoot(player: Player, held: boolean, startingAim: Vector3?, clientTime: number?)
+	if startingAim then
+		aims[player] = { position = startingAim, time = clientTime }
+	end
+
+	local gun = GunService.getEquipped(player)
+	if gun then
+		gun:SetTrigger(held, startingAim, clientTime)
+	end
+end
+
+function GunService.reload(player: Player)
+	local gun = GunService.getEquipped(player)
+	if gun then
+		gun:Reload()
+	end
+end
+
+function GunService.start()
+	CollectionService:GetInstanceAddedSignal(Names.Tags.Gun):Connect(onTagged)
+	for _, tool in CollectionService:GetTagged(Names.Tags.Gun) do
+		task.spawn(onTagged, tool)
+	end
+
+	Players.PlayerRemoving:Connect(function(player)
+		aims[player] = nil
+	end)
+
+	-- Only guns that are actually firing are visited each frame.
+	RunService.Heartbeat:Connect(function()
+		if next(firing) == nil then
+			return
+		end
+
+		local now = os.clock()
+		for gun in firing do
+			local ok, err = pcall(gun.Step, gun, now)
+			if not ok then
+				warn(`[Vague] {gun.Tool:GetFullName()} errored while firing and was stopped: {err}`)
+				gun:Cancel()
+			end
+		end
+	end)
+end
+
+return GunService

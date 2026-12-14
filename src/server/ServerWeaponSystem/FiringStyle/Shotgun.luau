@@ -1,65 +1,49 @@
-local ServerScriptService = game:GetService("ServerScriptService")
+--!strict
+-- Several pellets per shot. The first pellet is the "primary": it is never
+-- affected by spread. The rest are the "secondary" pellets, which are.
+--
+-- Damage mode (data.SHOTGUN_DAMAGE_MODE):
+--   "Divided"   (default) every pellet does BODY_DAMAGE / BULLETS_PER_SHOT, so a
+--               full volley adds up to one BODY_DAMAGE, as the weapon data comments describe.
+--   "PerPellet" every pellet does the full BODY_DAMAGE (the old behaviour).
+
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local ServerGunSys = ServerScriptService.ServerWeaponSystem
-local SharedGunSys = ReplicatedStorage.SharedWeaponSystem
+local WeaponTypes = require(ReplicatedStorage.SharedWeaponSystem.WeaponTypes)
+local SpreadDir = require(ReplicatedStorage.SharedWeaponSystem.Utils.SpreadDir)
+local Aim = require(script.Parent.Parent.Shot.Aim)
 
-local DataCache = require(SharedGunSys.Scripts.WeaponDataCache)
-local SpreadDirUtil = require(SharedGunSys.Utils.SpreadDir)
+local Shotgun: WeaponTypes.FiringStyle = {
+	fire = function(ctx)
+		local shots: { WeaponTypes.Shot } = {}
+		local data = ctx.data
 
-local RayFunc = require(ServerGunSys.Rays.Ray)
-local SphereFunc = require(ServerGunSys.Rays.Sphere)
+		local pellets = math.max(1, data.BULLETS_PER_SHOT or 1)
+		local damageScale = if data.SHOTGUN_DAMAGE_MODE == "PerPellet" then 1 else 1 / pellets
+		local primaryRange = data.PRIMARY_RANGE or data.RANGE
+		local secondaryRange = data.SECONDARY_RANGE or data.RANGE
+		local spread = data.SHOTGUN_SPREAD or data.SPREAD
 
-local function x(shots, tool, private, weaponData)
-	local Base = DataCache.Get(weaponData)
-	
-	for i = 1, shots do
-		local alpha = i / shots
-		local tar = private.LastMousePos:Lerp(private.MousePos, alpha)
-		private.RayFilter.FilterDescendantsInstances = {tool.Parent} --filter owner's character
-		local start = tool.Handle:FindFirstChildOfClass("Attachment").WorldPosition
+		for volley = 1, ctx.shots do
+			local target = Aim.target(ctx, volley)
+			local aimDirection = Aim.direction(ctx.muzzle, target, 0)
 
-		local rayres, hitpos = {}, {}
-		if Base.RAYCAST_TYPE == "Ray" then
-			--The primary shot
-			rayres[1], hitpos[1] = RayFunc(start, SpreadDirUtil((tar - start).Unit, Base.PRIMARY_RANGE), Base.RANGE, private.RayFilter)
-			
-			for i = 1, Base.BULLETS_PER_SHOT - 1 do
-				local dir = SpreadDirUtil((tar - start).Unit, Base.SHOTGUN_SPREAD)
-				local newrayres, newhitpos = RayFunc(start, dir, Base.SECONDARY_RANGE, private.RayFilter)
-				table.insert(rayres, newrayres)
-				table.insert(hitpos, newhitpos)
-			end
-		elseif Base.RAYCAST_TYPE == "Sphere" then
-			--The primary shot
-			rayres[1], hitpos[1] = SphereFunc(start, SpreadDirUtil((tar - start).Unit, Base.PRIMARY_RANGE), Base.RANGE, private.RayFilter)
-			
-			for i = 1, Base.BULLETS_PER_SHOT - 1 do --Other shots
-				local dir = SpreadDirUtil((tar - start).Unit, Base.SHOTGUN_SPREAD)
-				local newrayres, newhitpos = SphereFunc(start, dir, Base.SECONDARY_RANGE, private.RayFilter, Base.SPHERE_RAY_RADIUS)
-				table.insert(rayres, newrayres)
-				table.insert(hitpos, newhitpos)
-			end
-		end
-		
-		--print(rayres)
-		
-		for i, v in ipairs(rayres) do
-			if v == nil then
-				continue
-			end
-			
-			--Something was shot
-			local hit = v.Instance
-			local Humanoid = hit.Parent:FindFirstChildOfClass("Humanoid")
-			if hit:IsA("BasePart") and Humanoid then
-				local bodypart = Humanoid:GetLimb(hit)
-				ServerGunSys.Bindables.Damage:Fire(Humanoid, Base.BODY_DAMAGE[bodypart], private.Owner, hit)
+			for pellet = 1, pellets do
+				local primary = pellet == 1
+				table.insert(shots, {
+					origin = ctx.muzzle,
+					direction = if primary then aimDirection else SpreadDir(aimDirection, spread),
+					range = if primary then primaryRange else secondaryRange,
+					damageScale = damageScale,
+					radius = data.SPHERE_RAY_RADIUS,
+					vfx = "ShotgunFire",
+					group = volley, -- one VFX call per volley
+				})
 			end
 		end
 
-		SharedGunSys.Remotes.UnreliableVFX:FireAllClients("ShotgunFire", tool.Handle:FindFirstChildOfClass("Attachment"), hitpos, 1/10)
-	end
-end
+		return shots
+	end,
+}
 
-return x
+return Shotgun

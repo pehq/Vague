@@ -1,0 +1,103 @@
+--!strict
+-- Luau types shared by the weapon system. Annotate a weapon module with
+-- `local data: WeaponTypes.WeaponData = { ... }` and the type checker will catch
+-- a misspelled field.
+
+export type FireType = "Auto" | "Semi" | "Burst"
+
+export type WeaponData = {
+	NAME: string?,
+	DESCRIPTION: string?,
+	TYPE: string?,
+
+	FIRERATE: number, -- shots per minute
+	RANGE: number,
+	FIRE_COOLDOWN: number,
+	FIRETYPE: FireType,
+	BURST_SHOTS: number?,
+	SPREAD: number, -- degrees
+
+	RELOAD: boolean,
+	BULLETS: number, -- ammo the gun starts with
+	MAX_BULLETS: number, -- ammo a reload refills to
+	RELOAD_TIME: number,
+	RELOAD_SOUND: string?, -- optional asset id played when a reload starts
+
+	BODY_DAMAGE: { [Enum.Limb]: number },
+
+	RAYCAST_TYPE: "Ray" | "Sphere",
+	SPHERE_RAY_RADIUS: number?,
+	GUNTYPE: string?,
+
+	-- Shotgun
+	BULLETS_PER_SHOT: number?,
+	PRIMARY_RANGE: number?,
+	SECONDARY_RANGE: number?,
+	SHOTGUN_SPREAD: number?,
+	SHOTGUN_DAMAGE_MODE: ("Divided" | "PerPellet")?, -- default "Divided"
+
+	-- RayBounce
+	MAX_BOUNCES: number?,
+
+	-- Projectile
+	LIFE_TIME: number?,
+	PROJECTILE_RADIUS: number?,
+	PROJECTILE_SPEED: number?,
+	PROJECTILE_LAUNCH_POWER: number?,
+
+	ANIMATIONS: { Idle: string?, Reload: string?, Shoot: string? }?,
+}
+
+-- One bullet (or pellet, or beam) that a firing style wants fired.
+export type Shot = {
+	origin: Vector3,
+	direction: Vector3, -- unit vector
+	range: number,
+	damageScale: number, -- 1 for a normal bullet, 1/pellets for a divided shotgun
+	radius: number?, -- used when the weapon's RAYCAST_TYPE is "Sphere"
+	segments: number?, -- 1 + number of ricochets; defaults to 1
+	segmentSpread: number?, -- degrees of spread added to every ricochet segment
+	vfx: string, -- "Pewpews" | "ShotgunFire" | "MultiBeam"
+	group: number?, -- shots with the same vfx and group share one VFX call
+}
+
+export type HitInfo = {
+	humanoid: Humanoid,
+	part: BasePart,
+	limb: Enum.Limb,
+	position: Vector3,
+}
+
+export type ShotResult = {
+	shot: Shot,
+	path: { Vector3 }, -- origin, then the end of each segment
+	hits: { HitInfo },
+}
+
+-- Everything a firing style may read. Styles never write to the gun.
+export type ShotContext = {
+	data: WeaponData,
+	tool: Tool,
+	owner: Model, -- the character holding the gun
+	shots: number, -- how many shots are owed this step
+	muzzle: Vector3,
+	aimFrom: Vector3, -- aim at the previous step
+	aimTo: Vector3, -- aim now
+	filter: RaycastParams,
+	fireTime: number?, -- client timestamp of the latest aim, for lag compensation
+	-- Escape hatch for styles that resolve their own hits (projectiles).
+	damage: (humanoid: Humanoid, part: BasePart?, limb: Enum.Limb?, scale: number) -> (),
+}
+
+export type FiringStyle = {
+	fire: (ctx: ShotContext) -> { Shot },
+}
+
+export type DamageRequest = {
+	victim: Humanoid,
+	amount: number,
+	attacker: Model?,
+	part: BasePart?,
+}
+
+return {}

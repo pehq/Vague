@@ -1,46 +1,50 @@
+--!nonstrict
+-- Launches a travelling projectile with the ProjectilePlus library. The library
+-- resolves the hit later, so this style returns no instant shots and reports
+-- the hit through `ctx.damage` when it lands.
+
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local ServerScriptService = game:GetService("ServerScriptService")
 
-local ServerGunSys = ServerScriptService.ServerWeaponSystem
-local SharedGunSys = ReplicatedStorage.SharedWeaponSystem
+local WeaponTypes = require(ReplicatedStorage.SharedWeaponSystem.WeaponTypes)
+local ProjectilePlus = require(ReplicatedStorage.SharedWeaponSystem.LocalDependencies.ProjectilePlus)
+local Aim = require(script.Parent.Parent.Shot.Aim)
 
-local DataCache = require(SharedGunSys.Scripts.WeaponDataCache)
-local SpreadDirUtil = require(SharedGunSys.Utils.SpreadDir)
-local ProjectilePlus = require(SharedGunSys.LocalDependencies.ProjectilePlus)
+local ProjectileStyle: WeaponTypes.FiringStyle = {
+	fire = function(ctx)
+		local data = ctx.data
 
-local function Process(shots, tool, private, weaponData)
-	local Base = DataCache.Get(weaponData)
-	
-	for i = 1 , shots do
-		
-		local alpha = i / shots
-		local tar = private.LastMousePos:Lerp(private.MousePos, alpha)
-		private.RayFilter.FilterDescendantsInstances = {tool.Parent} --filter owner's character
-		local start = tool.Handle:FindFirstChildOfClass("Attachment").WorldPosition
-		local dir = SpreadDirUtil((tar - start).Unit, Base.SPREAD)
-		
-		local proj = ProjectilePlus.CreateProjectile(
-			tool.Parent, 
-			"Laser",
-			Base.PROJECTILE_RADIUS,
-			dir * Base.PROJECTILE_LAUNCH_POWER,
-			start,
-			Base.LIFE_TIME,
-			Base.PROJECTILE_SPEED,
-			private.RayFilter
-		)
-		proj.GravityEnabled = true
-		
-		--This module doesn't return a limb hit, do base dmg instead
-		proj.HitSomeone:Once(function(hit)
-			if not hit:FindFirstChild("Humanoid") then
-				return
-			end
-			
-			ServerGunSys.Bindables.Damage:Fire(hit.Humanoid, Base.BODY_DAMAGE[Enum.Limb.Unknown], private.Owner, hit)
+		-- The projectile outlives this call, so give it its own filter.
+		local filter = RaycastParams.new()
+		filter.FilterType = ctx.filter.FilterType
+		filter.FilterDescendantsInstances = ctx.filter.FilterDescendantsInstances
 
-		end)
-	end
-end
+		for index = 1, ctx.shots do
+			local target = Aim.target(ctx, index)
+			local direction = Aim.direction(ctx.muzzle, target, data.SPREAD)
 
-return Process
+			local projectile = ProjectilePlus.CreateProjectile(
+				ctx.owner,
+				"Laser",
+				data.PROJECTILE_RADIUS,
+				direction * data.PROJECTILE_LAUNCH_POWER,
+				ctx.muzzle,
+				data.LIFE_TIME,
+				data.PROJECTILE_SPEED,
+				filter
+			)
+			projectile.GravityEnabled = true
+
+			-- The library does not report which limb was hit, so use the base damage.
+			projectile.HitSomeone:Once(function(hit)
+				local humanoid = hit:FindFirstChildOfClass("Humanoid")
+				if humanoid then
+					ctx.damage(humanoid, nil, Enum.Limb.Unknown, 1)
+				end
+			end)
+		end
+
+		return {}
+	end,
+}
+
+return ProjectileStyle

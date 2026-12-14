@@ -10,5 +10,6 @@ sourcemap.json
 /bin
 /old
 /Packages
+/tmp
 
 *.exe

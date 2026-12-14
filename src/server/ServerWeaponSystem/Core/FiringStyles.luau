@@ -1,0 +1,32 @@
+--!nonstrict
+-- Registry of firing styles. A style is any ModuleScript inside the FiringStyle
+-- folder, found by name: a weapon with GUNTYPE = "Shotgun" uses FiringStyle/Shotgun.
+-- A style that fails to load is skipped with a warning instead of taking the
+-- whole system down.
+
+local WeaponTypes = require(game:GetService("ReplicatedStorage").SharedWeaponSystem.WeaponTypes)
+
+local FiringStyles = {}
+
+local styles: { [string]: WeaponTypes.FiringStyle } = {}
+local DEFAULT = "Default"
+
+for _, child in script.Parent.Parent.FiringStyle:GetChildren() do
+	if not child:IsA("ModuleScript") then
+		continue
+	end
+
+	local ok, result = pcall(require, child)
+	if ok then
+		styles[child.Name] = result
+	else
+		warn(`[Vague] firing style "{child.Name}" failed to load and is disabled: {result}`)
+	end
+end
+
+-- The style for a weapon's GUNTYPE. Unknown or missing types use Default.
+function FiringStyles.get(gunType: string?): WeaponTypes.FiringStyle
+	return styles[gunType or DEFAULT] or styles[DEFAULT]
+end
+
+return FiringStyles

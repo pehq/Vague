@@ -1,0 +1,39 @@
+--!strict
+-- Every name the weapon system shares between scripts lives here, so nothing
+-- is typed as a loose string in a dozen files.
+--
+-- The remote and attribute names match the instances that already exist in the
+-- place file, so introducing this module changes no assets.
+
+return table.freeze({
+	Tags = table.freeze({
+		Gun = "PekuGun", -- put on every Tool that should behave as a gun
+		Configured = "Configured", -- set by the server once a gun is ready
+		NoDamage = "NoDamage", -- put on a character/humanoid that guns must ignore
+	}),
+
+	-- Keys are what the code uses, values are the instance names.
+	Remotes = table.freeze({
+		Shoot = "Shoot",
+		Reload = "Reload",
+		Aim = "Mouse", -- the aim remote has always been called "Mouse"
+		DamageIndicator = "DamageIndicator",
+		VFX = "UnreliableVFX",
+	}),
+
+	-- Tool attributes that mirror server state to clients.
+	Attributes = table.freeze({
+		WeaponData = "WeaponData", -- set by the designer: the WeaponData module name
+		Name = "Name",
+		Description = "Description",
+		Ammo = "Ammo",
+		MaxAmmo = "MaxAmmo",
+		Shooting = "Shooting",
+		Reloading = "Reloading",
+		Equipped = "Equipped",
+	}),
+
+	-- Shared limits used by both sides.
+	MaxAimDistance = 1500, -- studs between a shooter and the aim point they report
+	MaxRewindSeconds = 1, -- how far back a client timestamp may point
+})

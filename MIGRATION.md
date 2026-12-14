@@ -1,0 +1,116 @@
+# Weapon system refactor – what changed and how to apply it
+
+This branch (`refactor/gun-modules`) implements the design in the *Vague Weapon
+System – Current vs Proposed Design* document, using plain modules, **Signal**
+and **Trove** (no ECS).
+
+## Apply it
+
+1. Merge the branch (or `git apply refactor.patch`).
+2. `wally install` — `wally.toml` now also lists Trove. Packages land in
+   `Packages/` and are mapped to `ReplicatedStorage.SharedWeaponSystem.Packages`
+   by the project file you already have.
+3. `rojo serve` and sync into your place. Nothing about the project file changes.
+4. **Delete the old scripts from the place file by hand.** `ServerWeaponSystem` and
+   `ClientWeaponSystem` use `$ignoreUnknownInstances`, so Rojo will *not* remove scripts
+   that no longer exist in `src/`. If they stay, the old and new handlers both run
+   and every shot is processed twice. Remove: `GunHandler`, `DamageHandler`,
+   `PlayerMouseTargets`, `Rays` (server) and `InputHandler`, `InputMouseHandler`,
+   `LocalGunHandler` (client).
+5. Play-test with the checklist at the bottom.
+
+`ServerDependencies/.gitkeep` is new: the project file maps that folder, and Git does not
+track empty folders, so a fresh clone could not run `rojo serve`.
+
+Non-script instances in the place file keep working untouched: `Remotes`
+(Shoot, Reload, Mouse, DamageIndicator, UnreliableVFX), `Configuration.FriendlyFire`,
+`GuiValues`, `Controls`, `Models`, the GUI. `RemoteAccess` uses them if they exist
+and creates any that are missing, so a fresh place also works.
+
+## New layout
+
+```
+src/server/ServerWeaponSystem/
+  Scripts/Main.server.luau      wires everything together (replaces GunHandler + DamageHandler)
+  Core/
+    Net.luau                    validates + rate-limits remotes, forwards to GunService
+    GunService.luau             finds guns (CollectionService), owns Gun objects, steps firing guns
+    Gun.luau                    one gun: ammo, trigger, reload; fires Signals
+    FireController.luau         PURE fire-rate + Semi/Auto/Burst state machine
+    ShotPipeline.luau           style -> Resolve -> Damage for one firing step
+    FiringStyles.luau           registry; loads every module in FiringStyle/ by name
+    Damage.luau / DamageRules   TakeDamage + Hit/Killed Signals; DamageRules is PURE
+    Presentation.luau           animations, sounds, VFX, tool attributes, hit indicator
+  Shot/ Aim, Cast, Resolve      muzzle/aim/spread, ray+sphere casts, hit -> humanoid/limb
+  FiringStyle/ Default, Shotgun, RayBounce, ProjectilePlus   each returns a list of Shots
+src/shared/SharedWeaponSystem/
+  Names.luau  RemoteAccess.luau  WeaponTypes.luau  Utils/validateWeaponData.luau
+src/client/ClientWeaponSystem/
+  Modules/ ClientState (Signals), InputController, GuiValuesAdapter
+  Scripts/ClientMain.client.luau  (replaces InputMouseHandler + LocalGunHandler)
+tests/run.luau                  plain-Luau tests: luau tests/run.luau
+```
+
+`Main.server.luau` lives in `Scripts/` rather than as `init.server.luau`: an `init`
+script would turn the `ServerWeaponSystem` Folder into a Script and could make
+Rojo recreate the folder (and its `Bindables` child) in your place file.
+
+### Where Signal and Trove are used
+
+* **Signal:** `Damage.Hit` / `Damage.Killed`; every `Gun` event (`StateChanged`,
+  `TriggerChanged`, `Fired`, `ReloadStarted`, `ReloadEnded`, `OnEquip`, `OnUnequip`);
+  `ClientState.Changed` / `ClientState.Hit`.
+* **Trove:** one per `Gun` (its signals, connections, reload thread, and the
+  Presentation hookups), a child Trove per equip (animation tracks), and the
+  client's input and character watchers.
+
+## Behaviour changes you should know about
+
+| Change | Why |
+| --- | --- |
+| **Friendly fire is no longer inverted.** Teammates are blocked only when `FriendlyFire` is off. | Old check blocked *all* player damage when it was on. |
+| **Shotgun damage is divided per pellet** (`SHOTGUN_DAMAGE_MODE`, default `"Divided"`). Set `"PerPellet"` on a weapon for the old full-damage-per-pellet behaviour. | The weapon data comments describe divided damage; the old code did not do it. Your AA-12 will now do about 1/20 of its old per-volley damage — retune `BODY_DAMAGE` or use `"PerPellet"` per gun. |
+| **Shotgun primary pellet** uses `PRIMARY_RANGE` as a range and no spread. | The old code passed `PRIMARY_RANGE` (e.g. 55) to the spread function as *degrees*. |
+| **Burst** fires `BURST_SHOTS` and always finishes once started, even if the trigger is released. | The old burst logic was marked broken. |
+| **Reload race fixed.** Unequipping cancels the reload (no refill); a stale callback cannot end a newer reload. | Old `task.delay` callback ignored the unequip. |
+| **Reload fires on press only** (release is ignored). | The old handler started a reload on any event. |
+| `Default` and `RayBounce` now use `SPHERE_RAY_RADIUS` for sphere casts. | Default ignored it. |
+| Hits on accessories count as hits on the character. | Old lookup used `hit.Parent`, which is the Accessory. |
+| `PekuGun` tools are found with CollectionService when they enter a **Backpack or character**; tools in StarterGear/StarterPack are not configured. | Removes the per-player Backpack/StarterGear wiring and the join-order bug. |
+| Remotes are validated and rate-limited (Shoot 30/s, Reload 5/s, aim 60/s; aim must be within 1500 studs of the shooter). | Anti-exploit; numbers are starting points in `Net.luau`. |
+| `tool:SetAttribute("sad", ...)`, the FPS counter and the `Spread` attribute are gone. | Debug leftovers. |
+| The reload sound is `RELOAD_SOUND` in weapon data, defaulting to the old asset id. | Was hardcoded and marked TEMPORARY. |
+
+`Bindables.Damage` is still honoured: `Main.server.luau` forwards it to
+`Damage.Apply` so other scripts do not break. Delete that block once nothing fires it.
+
+## Not done on purpose
+
+* **RollbackHitbox.** `Resolve.luau` is the single seam for it, and every shot
+  already carries the client timestamp (`ctx.fireTime`). It is not wired in
+  because it needs the head/body-vs-limb damage decision.
+* **Weapon data typing.** `WeaponTypes.WeaponData` exists and
+  `validateWeaponData` runs when a gun is configured, but the 30+ weapon modules
+  are not annotated yet.
+* **`ProjectilePlus` style** is ported but cannot be run in my sandbox; test it in Studio.
+
+## Verification that was done
+
+* `luau tests/run.luau`: 21 tests for `FireController` (Semi/Auto/Burst, cooldown,
+  ammo limits, no mutation) and `DamageRules` (teams, friendly fire, NPCs).
+* `Gun` run for real with the real Signal and Trove sources in a fake Roblox
+  environment: 11 scenarios incl. the reload race, burst after release,
+  mid-reload unequip, destroy (harness not included; it needs those sources).
+* `luau-lsp analyze` against Roblox's API definitions: no errors in any new file.
+* **Not** run inside Roblox. Use the checklist.
+
+## Play-test checklist
+
+- [ ] Equip each fire type: Semi (one shot per click), Auto (holds), Burst (3 shots).
+- [ ] Reload; unequip mid-reload (no refill); re-equip and reload again.
+- [ ] Empty the magazine while holding the trigger (stops by itself, can reload).
+- [ ] Shotgun (check damage feels right), a Sphere-cast gun, a RayBounce gun, a projectile gun.
+- [ ] Hit a teammate with `FriendlyFire` off and on; hit an NPC tagged `NoDamage`.
+- [ ] Hit sound and HUD (ammo, name, hit marker) still update.
+- [ ] Die while holding a gun; respawn; equip again.
+- [ ] Two players shooting each other.
