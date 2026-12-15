@@ -12,6 +12,7 @@ local RemoteAccess = require(SharedFolder.RemoteAccess)
 local Trove = require(SharedFolder.Packages.Trove)
 local Aim = require(script.Parent.Parent.Shot.Aim)
 local Damage = require(script.Parent.Damage)
+local GunAnimator = require(script.Parent.GunAnimator)
 
 -- Used when a weapon has no RELOAD_SOUND of its own (the old hardcoded sound).
 local DEFAULT_RELOAD_SOUND = "rbxassetid://138084889"
@@ -27,14 +28,9 @@ local MIRRORED = {
 
 local Presentation = {}
 
-local function loadTrack(animator: Animator, assetId: string?, trove): AnimationTrack?
-	if not assetId then
-		return nil
-	end
-
-	local animation = trove:Add(Instance.new("Animation"))
-	animation.AnimationId = assetId
-	return trove:Add(animator:LoadAnimation(animation))
+-- Sends a VFX call (see the modules in SharedWeaponSystem/VFX) to every client.
+function Presentation.broadcast(name: string, ...: any)
+	RemoteAccess.get(Names.Remotes.VFX):FireAllClients(name, ...)
 end
 
 local function findAnimator(character: Model): Animator?
@@ -137,32 +133,24 @@ function Presentation.attach(gun)
 		end
 	end)
 
-	-- Animation tracks and sounds only exist while the gun is equipped.
+	-- Animations and the shot sound only exist while the gun is equipped.
 	local equipTrove = trove:Add(Trove.new())
-	local tracks = {}
+	local gunAnimator = nil -- a GunAnimator, nil when the gun has no animations
 	local shotSound: Sound? = nil
 
 	trove:Connect(gun.OnEquip, function(character)
 		equipTrove:Clean()
-		tracks = {}
+		gunAnimator = nil
 
 		local animations = data.ANIMATIONS
-		local animator = animations and findAnimator(character)
-		if animator then
-			tracks.Idle = loadTrack(animator, animations.Idle, equipTrove)
-			tracks.Shoot = loadTrack(animator, animations.Shoot, equipTrove)
-			tracks.Reload = loadTrack(animator, animations.Reload, equipTrove)
-
-			if tracks.Idle then
-				tracks.Idle.Looped = true
-				tracks.Idle:Play()
-			end
-			if tracks.Shoot then
-				tracks.Shoot.Looped = false
-			end
-			if tracks.Reload then
-				tracks.Reload.Looped = false
-			end
+		local humanoidAnimator = animations and findAnimator(character)
+		if humanoidAnimator then
+			local view = GunAnimator.new(humanoidAnimator, animations)
+			equipTrove:Add(function()
+				view:Destroy() -- stops every track before destroying it
+			end)
+			view:StartIdle()
+			gunAnimator = view
 		end
 
 		local handle = tool:FindFirstChild("Handle")
@@ -170,12 +158,19 @@ function Presentation.attach(gun)
 	end)
 
 	trove:Connect(gun.OnUnequip, function()
-		equipTrove:Clean()
-		tracks = {}
+		equipTrove:Clean() -- stops and destroys the animations
+		gunAnimator = nil
+		if shotSound and shotSound.Looped then
+			shotSound:Stop()
+		end
 		shotSound = nil
 	end)
 
 	trove:Connect(gun.TriggerChanged, function(held)
+		if not held and gunAnimator then
+			gunAnimator:ReleaseTrigger()
+		end
+
 		-- A looping gunfire sound runs for as long as the trigger is held.
 		if shotSound and shotSound.Looped then
 			if held then
@@ -187,8 +182,8 @@ function Presentation.attach(gun)
 	end)
 
 	trove:Connect(gun.Fired, function(_shots, results)
-		if tracks.Shoot then
-			tracks.Shoot:Play()
+		if gunAnimator then
+			gunAnimator:PlayShot()
 		end
 		if shotSound then
 			playShotSound(shotSound)
@@ -197,14 +192,19 @@ function Presentation.attach(gun)
 	end)
 
 	trove:Connect(gun.ReloadStarted, function(duration)
-		local track = tracks.Reload
-		if track and track.Length > 0 and duration > 0 then
-			track:Play(0, 1, track.Length / duration) -- stretch the animation to the reload time
+		if gunAnimator then
+			gunAnimator:PlayReload(duration)
 		end
 
 		local handle = tool:FindFirstChild("Handle")
 		if handle then
 			playOneShot(handle, data.RELOAD_SOUND or DEFAULT_RELOAD_SOUND)
+		end
+	end)
+
+	trove:Connect(gun.ReloadEnded, function(completed)
+		if not completed and gunAnimator then
+			gunAnimator:StopReload() -- a cancelled reload must not keep animating
 		end
 	end)
 end

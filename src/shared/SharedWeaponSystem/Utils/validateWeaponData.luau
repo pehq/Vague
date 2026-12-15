@@ -49,6 +49,8 @@ local function validateWeaponData(data: any): { string }
 		number("SHOTGUN_SPREAD", 0)
 	elseif data.GUNTYPE == "RayBounce" then
 		number("MAX_BOUNCES", 1)
+	elseif data.GUNTYPE == "SwiftCast" then
+		number("PROJECTILE_SPEED", 1)
 	end
 
 	return problems

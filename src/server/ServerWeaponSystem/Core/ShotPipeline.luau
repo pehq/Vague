@@ -11,6 +11,7 @@ local Aim = require(script.Parent.Parent.Shot.Aim)
 local Resolve = require(script.Parent.Parent.Shot.Resolve)
 local Damage = require(script.Parent.Damage)
 local FiringStyles = require(script.Parent.FiringStyles)
+local Presentation = require(script.Parent.Presentation)
 
 type ShotContext = WeaponTypes.ShotContext
 type ShotResult = WeaponTypes.ShotResult
@@ -51,6 +52,7 @@ function ShotPipeline.run(gun, shots: number): { ShotResult }
 			local amount = (perLimb or data.BODY_DAMAGE[Enum.Limb.Unknown]) * scale
 			Damage.Apply({ victim = humanoid, amount = amount, attacker = owner, part = part })
 		end,
+		vfx = Presentation.broadcast,
 	}
 
 	local results: { ShotResult } = {}

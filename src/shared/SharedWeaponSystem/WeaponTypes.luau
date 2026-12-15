@@ -44,6 +44,7 @@ export type WeaponData = {
 	PROJECTILE_RADIUS: number?,
 	PROJECTILE_SPEED: number?,
 	PROJECTILE_LAUNCH_POWER: number?,
+	PROJECTILE_GRAVITY: number?, -- SwiftCast: fraction of workspace gravity, 0 = straight line
 
 	ANIMATIONS: { Idle: string?, Reload: string?, Shoot: string? }?,
 }
@@ -85,8 +86,9 @@ export type ShotContext = {
 	aimTo: Vector3, -- aim now
 	filter: RaycastParams,
 	fireTime: number?, -- client timestamp of the latest aim, for lag compensation
-	-- Escape hatch for styles that resolve their own hits (projectiles).
+	-- Escape hatches for styles that resolve their own hits (projectiles):
 	damage: (humanoid: Humanoid, part: BasePart?, limb: Enum.Limb?, scale: number) -> (),
+	vfx: (name: string, ...any) -> (), -- sends a VFX call to every client
 }
 
 export type FiringStyle = {

@@ -114,3 +114,65 @@ Rojo recreate the folder (and its `Bindables` child) in your place file.
 - [ ] Hit sound and HUD (ammo, name, hit marker) still update.
 - [ ] Die while holding a gun; respawn; equip again.
 - [ ] Two players shooting each other.
+
+---
+
+## Follow-up: animation fixes and SwiftCast
+
+### Animations were never stopped (fixed)
+
+`Presentation` only *destroyed* animation tracks on unequip and never called `Stop()`.
+Animations played on the server replicate to every client, and a destroyed or looping
+track can keep playing on the other clients. That produced both symptoms: the idle pose
+stuck after unequipping, and the shoot animation stuck on other players after they
+stopped firing.
+
+The animation handling now lives in `Core/GunAnimator.luau`:
+
+* **Idle** is stopped, then destroyed, on unequip.
+* **Shoot** is stopped once the last shot's animation has played out after the trigger
+  is released (so a single semi-auto shot still plays fully). Firing again cancels the
+  pending stop.
+* **Reload** is stopped when a reload is cancelled.
+* `Destroy()` always stops every track *before* destroying it.
+
+`tests/animator.luau` covers this (10 tests). I checked that they fail against the old
+behaviour: removing the stop-on-destroy fails the idle test, and removing the
+stop-after-release fails five shoot tests.
+
+Run: `luau tests/animator.luau` and `luau tests/run.luau`.
+
+### SwiftCast firing style
+
+Set `GUNTYPE = "SwiftCast"` on a weapon. `ProjectilePlus` is unchanged and still
+available as `GUNTYPE = "ProjectilePlus"`.
+
+* **Server:** `FiringStyle/SwiftCast.luau` spawns an instance-less SwiftCast projectile
+  (no part, cheap) per shot and applies damage in its `OnHit` through the same
+  `ctx.damage` path as every other style (limb damage, friendly fire, signals).
+* **Clients:** the style asks `Presentation` to broadcast `"SwiftCastProjectile"`, and
+  `VFX/SwiftCastProjectile.luau` draws a cosmetic neon ball with a trail, using SwiftCast
+  with a part on the client. It deals no damage and is removed when it hits or expires.
+  It is picked up automatically by `VFXHandler`, which loads every module in `VFX/`.
+
+Weapon data for a SwiftCast gun:
+
+| Field | Meaning |
+| --- | --- |
+| `PROJECTILE_SPEED` | studs per second (required) |
+| `LIFE_TIME` | seconds before it expires (default 5) |
+| `RANGE` | studs it may travel |
+| `PROJECTILE_GRAVITY` | fraction of `workspace.Gravity`; `0` is a straight line (default) |
+| `RAYCAST_TYPE` / `SPHERE_RAY_RADIUS` | `"Sphere"` makes the projectile a sphere cast |
+| `SPREAD` | degrees of random spread, as for every style |
+
+Things to know:
+
+* The cosmetic projectile is sent through the **unreliable** VFX remote, so a dropped
+  packet means one shot with no visual (the damage still happens).
+* The client's copy runs its own raycast, so under heavy lag it can visually stop a
+  moment before or after the server's hit. Damage is always the server's.
+* `ShotContext` gained `vfx(name, ...)` so a style can trigger client VFX without
+  touching remotes; `Presentation.broadcast` is what it calls.
+* I could not run SwiftCast or the new VFX module in a real Roblox session, so
+  **test them in Studio** (one projectile at a wall, at a player, and with gravity).

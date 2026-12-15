@@ -4,14 +4,17 @@
 -- A style that fails to load is skipped with a warning instead of taking the
 -- whole system down.
 
-local WeaponTypes = require(game:GetService("ReplicatedStorage").SharedWeaponSystem.WeaponTypes)
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerScriptService = game:GetService("ServerScriptService")
+
+local WeaponTypes = require(ReplicatedStorage.SharedWeaponSystem.WeaponTypes)
 
 local FiringStyles = {}
 
 local styles: { [string]: WeaponTypes.FiringStyle } = {}
 local DEFAULT = "Default"
 
-for _, child in script.Parent.Parent.FiringStyle:GetChildren() do
+for _, child in ServerScriptService.ServerWeaponSystem.FiringStyle:GetChildren() do
 	if not child:IsA("ModuleScript") then
 		continue
 	end

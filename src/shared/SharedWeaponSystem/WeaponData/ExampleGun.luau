@@ -48,7 +48,9 @@ return {
 	--"Shotgun" Fires multiple shots in a spread-like manner.
 	--"RayBounce" Is the same as "Default" but the shots ricochet off of walls.
 	--"Laser" Fires a continous laser.
-	--"Projectile" Fires a projectile that is rendered on the clients but is computated on server.
+	--"ProjectilePlus" Fires a projectile with the ProjectilePlus library (see the PP_ and PROJECTILE_ fields below).
+	--"SwiftCast" Fires a projectile simulated on the server with SwiftCast, with a cosmetic copy drawn on every client.
+	--            Uses PROJECTILE_SPEED, LIFE_TIME, RANGE, PROJECTILE_GRAVITY, SPREAD and RAYCAST_TYPE/SPHERE_RAY_RADIUS.
 	GUNTYPE = "Shotgun",
 	
 	--Shotgun
@@ -75,6 +77,7 @@ return {
 	PROJECTILE_RADIUS = 1, --Radius of the projectile
 	PROJECTILE_SPEED = 600, --Speed of the projectile.
 	PROJECTILE_LAUNCH_POWER = 1, --The Starting velocity.
+	PROJECTILE_GRAVITY = 0, --SwiftCast only: fraction of workspace gravity applied. 0 is a straight line, 1 is a normal falling object.
 	--Projectile+ constants --(I HATE THIS I HATE THIS I HATE THIS)
 	PP_TYPE = "Bouncing", --options include "Basic", "Bouncing",  "Gravity", "Homing", "Catchers", "Hitscan"
 	PP_TIMESCALE = 1, 
