@@ -9,7 +9,8 @@
         "$ignoreUnknownInstances": true,
 
         "Packages": {
-          "$path": "Packages"
+          "$path": "Packages",
+          "SwiftCast": { "$path": "lib/SwiftCast/src"}
         },
 
         "LocalDependencies": {
