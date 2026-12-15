@@ -5,6 +5,9 @@
 /*.rbxlx.lock
 /*.rbxl.lock
 
+# other lock files
+*.lock
+
 sourcemap.json
 
 /bin
