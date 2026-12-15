@@ -6,10 +6,12 @@
 -- would plug in: replace `Cast.cast` for a segment with a validated hit.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerScriptService = game:GetService("ServerScriptService")
 
 local WeaponTypes = require(ReplicatedStorage.SharedWeaponSystem.WeaponTypes)
 local SpreadDir = require(ReplicatedStorage.SharedWeaponSystem.Utils.SpreadDir)
 local Cast = require(script.Parent.Cast)
+local RollbackHitbox = require(ServerScriptService.SharedWeaponSystem.ServerDependencies.RollbackHitbox)
 
 type Shot = WeaponTypes.Shot
 type ShotContext = WeaponTypes.ShotContext
