@@ -11,8 +11,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local SharedFolder = ReplicatedStorage:WaitForChild("SharedWeaponSystem")
 local Signal = require(SharedFolder.Packages.Signal)
-local Names = require(SharedFolder.Names)
-local WeaponTypes = require(SharedFolder.WeaponTypes)
+local Names = require(SharedFolder.Modules.Names)
+local WeaponTypes = require(SharedFolder.Modules.WeaponTypes)
 local DamageRules = require(script.Parent.DamageRules)
 
 type DamageRequest = WeaponTypes.DamageRequest

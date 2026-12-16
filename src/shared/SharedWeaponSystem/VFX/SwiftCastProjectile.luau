@@ -11,7 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local SharedFolder = ReplicatedStorage:WaitForChild("SharedWeaponSystem")
 local SwiftCast = require(SharedFolder.Packages.SwiftCast)
-local ignoredByGuns = require(SharedFolder.RayFilter)
+local ignoredByGuns = require(SharedFolder.Modules.RayFilter)
 
 local COLOR = Color3.fromRGB(255, 200, 80)
 local DEFAULT_SIZE = 0.4

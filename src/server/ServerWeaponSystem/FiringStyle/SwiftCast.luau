@@ -18,7 +18,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local SharedFolder = ReplicatedStorage:WaitForChild("SharedWeaponSystem")
 local SwiftCast = require(SharedFolder.Packages.SwiftCast)
-local WeaponTypes = require(SharedFolder.WeaponTypes)
+local WeaponTypes = require(SharedFolder.Modules.WeaponTypes)
 local Aim = require(script.Parent.Parent.Shot.Aim)
 local Resolve = require(script.Parent.Parent.Shot.Resolve)
 

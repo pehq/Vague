@@ -8,10 +8,10 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local SharedFolder = ReplicatedStorage:WaitForChild("SharedWeaponSystem")
-local Names = require(SharedFolder.Names)
-local RemoteAccess = require(SharedFolder.RemoteAccess)
+local Names = require(SharedFolder.Modules.Names)
+local RemoteAccess = require(SharedFolder.Modules.RemoteAccess)
 local Trove = require(SharedFolder.Packages.Trove)
-local ignoredByGuns = require(SharedFolder.RayFilter)
+local ignoredByGuns = require(SharedFolder.Modules.RayFilter)
 
 local AIM_RANGE = 1000
 local MOVE_THRESHOLD = 0.01 -- studs the aim must move before it is sent again

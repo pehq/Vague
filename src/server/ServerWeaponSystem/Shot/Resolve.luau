@@ -8,7 +8,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
-local WeaponTypes = require(ReplicatedStorage.SharedWeaponSystem.WeaponTypes)
+local WeaponTypes = require(ReplicatedStorage.SharedWeaponSystem.Modules.WeaponTypes)
 local SpreadDir = require(ReplicatedStorage.SharedWeaponSystem.Utils.SpreadDir)
 local Cast = require(script.Parent.Cast)
 local RollbackHitbox = require(ServerScriptService.ServerWeaponSystem.ServerDependencies.RollbackHitbox)

@@ -7,8 +7,8 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local SharedFolder = ReplicatedStorage:WaitForChild("SharedWeaponSystem")
-local Names = require(SharedFolder.Names)
-local RemoteAccess = require(SharedFolder.RemoteAccess)
+local Names = require(SharedFolder.Modules.Names)
+local RemoteAccess = require(SharedFolder.Modules.RemoteAccess)
 local validateVector3 = require(SharedFolder.Utils.TypeValidation.validateVector3)
 local validateNumber = require(SharedFolder.Utils.TypeValidation.validateNumber)
 

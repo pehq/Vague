@@ -5,7 +5,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local WeaponTypes = require(ReplicatedStorage.SharedWeaponSystem.WeaponTypes)
+local WeaponTypes = require(ReplicatedStorage.SharedWeaponSystem.Modules.WeaponTypes)
 local ProjectilePlus = require(ReplicatedStorage.SharedWeaponSystem.LocalDependencies.ProjectilePlus)
 local Aim = require(script.Parent.Parent.Shot.Aim)
 

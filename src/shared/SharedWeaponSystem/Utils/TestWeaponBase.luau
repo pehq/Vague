@@ -24,11 +24,12 @@ local DEFAULTS = {
 	SPHERE_RAY_RADIUS = 0.5,
 	GUNTYPE = "Default",
 
-	ANIMATIONS = {
-		Idle = "rbxassetid://139910156929242",
-		Reload = "rbxassetid://111849297455299",
-		Shoot = "rbxassetid://102081206061059",
-	},
+	ANIMATIONS = {} --TODO: Animations are terrible right now, need to hire an animator for gun animations later.
+	-- {
+	-- 	Idle = "rbxassetid://139910156929242",
+	-- 	Reload = "rbxassetid://111849297455299",
+	-- 	Shoot = "rbxassetid://102081206061059",
+	-- },
 }
 
 local TestWeaponBase = {}
