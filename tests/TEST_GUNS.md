@@ -1,0 +1,84 @@
+# Test weapons
+
+Twenty-three weapons in `src/shared/SharedWeaponSystem/WeaponData/Test*.luau`. They share
+defaults from `Utils/TestWeaponBase.luau`, so each file shows only what makes it different.
+Delete the `Test*` files and `TestWeaponBase.luau` when you are done.
+
+## Setup
+
+1. `rojo serve` and sync, so the modules exist in the place.
+2. Paste `tests/CreateTestTools.luau` into the Studio command bar (Edit mode). It puts one
+   tool per `Test*` module in StarterPack and adds three dummies. Save the place.
+3. Press Play. For the animation and team tests use **Test > Clients and Servers** with at
+   least 2 players.
+
+A tool is a gun when it has the `PekuGun` tag and a `WeaponData` attribute naming the module.
+Open Output while testing: the server logs anything that is wrong.
+
+**Reading damage:** shoot `Dummy_Tough` (10000 HP). Damage dealt = `10000 - Health`.
+`Dummy` has 100 HP and dies. `Dummy_NoDamage` carries the `NoDamage` tag.
+
+## Fire modes
+
+| Weapon | What it tests | Expect |
+| --- | --- | --- |
+| `TestSemi` | Semi-auto | One shot per click. Holding the button does not repeat. |
+| `TestAuto` | Full auto, 10 shots/s | Fires while held, stops on release. |
+| `TestBurst` | Burst of 3, 0.5s cooldown | Each click is exactly 3 shots. Releasing mid-burst still finishes it. A second click within 0.5s of the first is ignored. |
+| `TestCooldown` | `FIRE_COOLDOWN` 1.5s | Spam-clicking fires only once per 1.5s. |
+| `TestHighRate` | 100 shots/s | Several shots per frame. Ammo drops 100 per second (600 total) and the count stays correct. No server errors. |
+| `TestSpray` | 6 degrees of spread | Hits scatter widely around the aim point. |
+| `TestPrecise` | 0 spread, 1000 studs | Every shot lands exactly on the aim point. |
+
+## Ammo and reload
+
+| Weapon | What it tests | Expect |
+| --- | --- | --- |
+| `TestTinyMag` | 3 rounds, 5s reload | After 3 shots it stops by itself; holding the button on an empty gun does nothing and `Shooting` stays false. `R` takes 5s. Unequip mid-reload: no refill (ammo stays 0 when you re-equip). Press `R` twice quickly: only one reload. Equip, reload, unequip, re-equip, reload: the reload must not finish early. |
+| `TestRefill` | `BULLETS` 5, `MAX_BULLETS` 30 | HUD starts at 5. After a reload it shows 30. |
+| `TestNoReload` | `RELOAD = false` | Ammo never drops, and `R` does nothing. (This was not implemented before; it is now.) |
+
+## Damage
+
+| Weapon | What it tests | Expect (on `Dummy_Tough`) |
+| --- | --- | --- |
+| `TestLimbDamage` | Damage per body part | Head -50, torso -25, arm -10, leg -5, anything else (hats, accessories) -1. |
+| `TestKiller` | 100 damage | `Dummy` dies in one hit; `Dummy_NoDamage` takes nothing. Two players on the same team: no damage while `FriendlyFire` is off, damage when it is on; different teams always damage. After a kill the hit sound and marker still work. |
+
+## Hit and projectile types
+
+| Weapon | What it tests | Expect |
+| --- | --- | --- |
+| `TestSphere` | Sphere cast, radius 2 | Shots that pass close to a dummy still hit it. |
+| `TestShotgunDivided` | 12 pellets, damage divided | Point blank: total near 60 per click (5 per pellet). Never more than 60. |
+| `TestShotgunPerPellet` | 12 pellets, full damage each | Point blank: up to 120 per click (10 per pellet). |
+| `TestBounce` | RayBounce, 5 bounces | In a corridor the beam follows every ricochet. A dummy hit mid-bounce takes damage. |
+| `TestSwiftCast` | SwiftCast, 250 studs/s | A yellow ball with a trail travels to the target. Damage on arrival. Visible to other clients. |
+| `TestSwiftCastArc` | SwiftCast with gravity | A slow lobbed shot that drops. You must aim above a distant target. |
+| `TestSwiftCastSphere` | SwiftCast sphere cast | Larger ball. Near misses hit. |
+| `TestProjectilePlus` | The older projectile style | Projectile fires and damages. (Kept for comparison; not verified outside Studio.) |
+
+## Robustness
+
+| Weapon | What it tests | Expect |
+| --- | --- | --- |
+| `TestNoAnimations` | No `ANIMATIONS` table | Everything works. No errors in Output. |
+| `TestUnknownType` | `GUNTYPE = "Laser"` (not implemented) | Behaves like Default. |
+| `TestInvalid` | Broken data | Output shows `weapon data "TestInvalid" is invalid: ...` listing the problems. The tool does nothing and nothing errors. |
+
+Also try a Tool with the `PekuGun` tag and no `WeaponData` attribute (expect a warning), and a
+`WeaponData` attribute naming a module that does not exist (expect a warning).
+
+## For every gun
+
+* **Equip and unequip:** the idle animation starts on equip and stops on unequip (watch it on the second client).
+* **Stop firing:** the shooting animation stops on the other client within a fraction of a second.
+* **Die while holding a gun**, respawn, and equip again.
+* **HUD:** the ammo count, name and hit marker update.
+* **Output:** no errors or warnings during any of the above.
+
+## Automated checks
+
+* `luau tests/run.luau` — `FireController` and `DamageRules` (22 tests).
+* `luau tests/animator.luau` — animations are stopped, not just destroyed (10 tests).
+* Every `Test*` weapon was run through `validateWeaponData`: all pass except `TestInvalid`, which fails with the messages above.
