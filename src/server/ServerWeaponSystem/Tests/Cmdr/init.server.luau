@@ -6,5 +6,5 @@ Cmdr.Registry:RegisterDefaultCommands() -- Optional: This loads the default set 
 -- Cmdr.Registry:RegisterCommandsIn(ServerScriptService.CmdrCommands) -- Optional: Register commands from your own folder.
 -- You can also register types or hooks here: read on or check the API reference!
 
-Cmdr:RegisterCommandsIn(script.Commands)
+Cmdr.Registry:RegisterCommandsIn(script.Commands)
 Cmdr.Registry:RegisterHooksIn(script.Hooks)
