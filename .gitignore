@@ -8,11 +8,14 @@
 # other lock files
 *.lock
 
+# Package manager
+/Packages
+/ServerPackages
+
 sourcemap.json
 
 /bin
 /old
-/Packages
 /tmp
 
 *.exe

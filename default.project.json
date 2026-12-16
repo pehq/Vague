@@ -25,7 +25,7 @@
           "$ignoreUnknownInstances": true,
 
           "ServerDependencies": {
-            "$path": "ServerDependencies",
+            "$path": "ServerPackages",
             "RollbackHitbox": { "$path": "lib/RollbackHitbox/src" }
           }
         }
