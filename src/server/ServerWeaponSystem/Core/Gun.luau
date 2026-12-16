@@ -167,11 +167,15 @@ function Gun:Step(now: number)
 		return
 	end
 
-	local shots, nextState = FireController.step(self._fire, self.Data, now, self.Ammo)
+	-- RELOAD = false means the gun never runs out: ammo is neither limited nor spent.
+	local limited = self.Data.RELOAD
+	local shots, nextState = FireController.step(self._fire, self.Data, now, if limited then self.Ammo else math.huge)
 	self._fire = nextState
 
 	if shots > 0 then
-		self:_setState("Ammo", self.Ammo - shots)
+		if limited then
+			self:_setState("Ammo", self.Ammo - shots)
+		end
 
 		local results = ShotPipeline.run(self, shots)
 		self.Aim.last = self.Aim.current
