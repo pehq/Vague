@@ -11,11 +11,7 @@
       
       "SharedWeaponSystem": {
         "$path": "src/shared/SharedWeaponSystem",
-        "$ignoreUnknownInstances": true,
-
-        "LocalDependencies": {
-          "$path": "LocalDependencies"
-        }
+        "$ignoreUnknownInstances": true
       }
     },
 
