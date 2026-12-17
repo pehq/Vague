@@ -8,6 +8,7 @@ local LocalGunSys= PlrScripts.ClientWeaponSystem
 
 local Character = script.Parent
 local HumanoidRootPart:BasePart = Character:WaitForChild("HumanoidRootPart")
+local Humanoid = Character:FindFirstChildOfClass("Humanoid")
 
 local Cam = workspace.CurrentCamera
 
@@ -17,8 +18,11 @@ Params.FilterDescendantsInstances = {Character}
 local val = LocalGunSys.GuiValues.Equipped
 RunService:BindToRenderStep("LookAtMouse", Enum.RenderPriority.Character.Value - 5, function()
 	if not val.Value or not UserInputService.MouseEnabled then
+		Humanoid.AutoRotate = true
 		return
 	end
+
+	Humanoid.AutoRotate = false
 
 	local mousePos = UserInputService:GetMouseLocation()
 	local ray = Cam:ViewportPointToRay(mousePos.X, mousePos.Y)
