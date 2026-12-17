@@ -39,7 +39,8 @@ end
 local MIN_SHOT_SECONDS = 0.15
 
 -- `animator` is the holder's Animator. `animations` maps "Idle" / "Shoot" /
--- "Reload" to animation asset ids; any of them may be missing.
+-- "Reload" to animation asset ids; an empty string (or a missing entry) means
+-- the gun has no such animation.
 function GunAnimator.new(
 	animator: Animator,
 	animations: { Idle: string?, Shoot: string?, Reload: string? },
@@ -57,7 +58,7 @@ function GunAnimator.new(
 
 	for _, name in { "Idle", "Shoot", "Reload" } do
 		local assetId = animations[name]
-		if assetId then
+		if assetId and assetId ~= "" then
 			local animation = self._deps.newAnimation()
 			animation.AnimationId = assetId
 			table.insert(self._instances, animation)

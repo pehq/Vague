@@ -24,7 +24,7 @@ local guns: { [Tool]: any } = {} -- every configured gun, by tool
 local equipped: { [Model]: any } = {} -- the gun each character is holding
 local firing: { [any]: boolean } = {} -- guns that are firing right now
 local pending: { [Tool]: RBXScriptConnection } = {} -- tagged tools not yet in a player's hands
-local aims: { [Player]: { position: Vector3, time: number? } } = {}
+local aims: { [Player]: { origin: Vector3, direction: Vector3, time: number? } } = {}
 
 -- A character is a Model with a Humanoid (players and NPCs alike).
 local function asCharacter(instance: Instance?): Model?
@@ -58,7 +58,7 @@ local function onEquipped(gun)
 	local player = Players:GetPlayerFromCharacter(character)
 	local aim = player and aims[player]
 	if aim then
-		gun:SetAim(aim.position, aim.time)
+		gun:SetAim(aim.origin, aim.direction, aim.time)
 	end
 end
 
@@ -164,24 +164,26 @@ function GunService.getEquipped(player: Player): any?
 	return character and equipped[character]
 end
 
--- Remember where a player is aiming, and pass it to the gun they are holding.
-function GunService.setAim(player: Player, position: Vector3, clientTime: number?)
-	aims[player] = { position = position, time = clientTime }
+-- Remember where a player is aiming (their camera's origin and unit direction), and
+-- pass it to the gun they are holding.
+function GunService.setAim(player: Player, origin: Vector3, direction: Vector3, clientTime: number?)
+	aims[player] = { origin = origin, direction = direction, time = clientTime }
 
 	local gun = GunService.getEquipped(player)
 	if gun then
-		gun:SetAim(position, clientTime)
+		gun:SetAim(origin, direction, clientTime)
 	end
 end
 
-function GunService.shoot(player: Player, held: boolean, startingAim: Vector3?, clientTime: number?)
-	if startingAim then
-		aims[player] = { position = startingAim, time = clientTime }
+-- `origin` and `direction` are the aim at the click (both or neither).
+function GunService.shoot(player: Player, held: boolean, origin: Vector3?, direction: Vector3?, clientTime: number?)
+	if origin and direction then
+		aims[player] = { origin = origin, direction = direction, time = clientTime }
 	end
 
 	local gun = GunService.getEquipped(player)
 	if gun then
-		gun:SetTrigger(held, startingAim, clientTime)
+		gun:SetTrigger(held, origin, direction, clientTime)
 	end
 end
 

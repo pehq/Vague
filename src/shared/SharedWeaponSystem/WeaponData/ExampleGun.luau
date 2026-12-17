@@ -95,6 +95,7 @@ return {
 		LIFESTEAL = false --The owner gets health based on how much damage he does.
 	},
 	
+	--Always give all three, as strings. Use "" for an animation you do not have.
 	ANIMATIONS = {
 		Idle = "rbxassetid://139910156929242",
 		Reload = "rbxassetid://111849297455299",

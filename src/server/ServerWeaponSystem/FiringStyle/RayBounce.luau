@@ -13,10 +13,10 @@ local RayBounce: WeaponTypes.FiringStyle = {
 		local data = ctx.data
 
 		for index = 1, ctx.shots do
-			local target = Aim.target(ctx, index)
+			local origin, direction = Aim.shot(ctx, index, data.SPREAD)
 			table.insert(shots, {
-				origin = ctx.muzzle,
-				direction = Aim.direction(ctx.muzzle, target, data.SPREAD),
+				origin = origin,
+				direction = direction,
 				range = data.RANGE,
 				damageScale = 1,
 				radius = data.SPHERE_RAY_RADIUS,

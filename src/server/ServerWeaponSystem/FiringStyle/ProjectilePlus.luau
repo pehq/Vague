@@ -19,15 +19,14 @@ local ProjectileStyle: WeaponTypes.FiringStyle = {
 		filter.FilterDescendantsInstances = ctx.filter.FilterDescendantsInstances
 
 		for index = 1, ctx.shots do
-			local target = Aim.target(ctx, index)
-			local direction = Aim.direction(ctx.muzzle, target, data.SPREAD)
+			local origin, direction = Aim.shot(ctx, index, data.SPREAD)
 
 			local projectile = ProjectilePlus.CreateProjectile(
 				ctx.owner,
 				"Laser",
 				data.PROJECTILE_RADIUS,
 				direction * data.PROJECTILE_LAUNCH_POWER,
-				ctx.muzzle,
+				origin,
 				data.LIFE_TIME,
 				data.PROJECTILE_SPEED,
 				filter

@@ -19,7 +19,7 @@ local Net = {}
 local LIMITS = {
 	[Names.Remotes.Shoot] = { rate = 30, burst = 15 },
 	[Names.Remotes.Reload] = { rate = 5, burst = 3 },
-	[Names.Remotes.Aim] = { rate = 60, burst = 30 },
+	[Names.Remotes.Aim] = { rate = 90, burst = 30 }, -- the client sends up to 60 a second
 }
 
 local buckets: { [Player]: { [string]: { tokens: number, last: number } } } = {}
@@ -49,18 +49,29 @@ local function allow(player: Player, remoteName: string): boolean
 	return true
 end
 
--- An aim point is accepted if it is a real Vector3 and not absurdly far from the shooter.
-local function validAim(player: Player, position: any): boolean
-	if not validateVector3(position) then
-		return false
+-- A reported aim is the camera's ray: an origin and a direction. It is accepted if
+-- both are real Vector3s, the direction is (close to) a unit vector, and the origin
+-- is not absurdly far from the shooter. Returns the origin and the normalised
+-- direction, or nil if anything is wrong.
+local function readAim(player: Player, origin: any, direction: any): (Vector3?, Vector3?)
+	if not validateVector3(origin) or not validateVector3(direction) then
+		return nil, nil
+	end
+
+	local length = direction.Magnitude
+	if length < 0.9 or length > 1.1 then
+		return nil, nil
 	end
 
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	if not root or not root:IsA("BasePart") then
-		return false
+		return nil, nil
+	end
+	if (origin - root.Position).Magnitude > Names.MaxAimOriginDistance then
+		return nil, nil
 	end
 
-	return (position - root.Position).Magnitude <= Names.MaxAimDistance
+	return origin, direction / length
 end
 
 -- A client timestamp is kept only if it is a number inside the allowed rewind window.
@@ -75,7 +86,7 @@ end
 
 -- `service` is GunService (passed in so this module has no hidden dependencies).
 function Net.start(service)
-	RemoteAccess.get(Names.Remotes.Shoot).OnServerEvent:Connect(function(player, keydown, startingAim, clientTime)
+	RemoteAccess.get(Names.Remotes.Shoot).OnServerEvent:Connect(function(player, keydown, origin, direction, clientTime)
 		if not allow(player, Names.Remotes.Shoot) then
 			return
 		end
@@ -83,15 +94,16 @@ function Net.start(service)
 			return
 		end
 
-		local aim = nil
-		if startingAim ~= nil then
-			if not validAim(player, startingAim) then
+		-- A pull may carry the aim at the click: both an origin and a direction, or neither.
+		local aimOrigin, aimDirection = nil, nil
+		if origin ~= nil or direction ~= nil then
+			aimOrigin, aimDirection = readAim(player, origin, direction)
+			if not aimOrigin then
 				return
 			end
-			aim = startingAim
 		end
 
-		service.shoot(player, keydown, aim, sanitizeTime(clientTime))
+		service.shoot(player, keydown, aimOrigin, aimDirection, sanitizeTime(clientTime))
 	end)
 
 	RemoteAccess.get(Names.Remotes.Reload).OnServerEvent:Connect(function(player, keydown)
@@ -105,15 +117,17 @@ function Net.start(service)
 		service.reload(player)
 	end)
 
-	RemoteAccess.get(Names.Remotes.Aim).OnServerEvent:Connect(function(player, position, clientTime)
+	RemoteAccess.get(Names.Remotes.Aim).OnServerEvent:Connect(function(player, origin, direction, clientTime)
 		if not allow(player, Names.Remotes.Aim) then
 			return
 		end
-		if not validAim(player, position) then
+
+		local aimOrigin, aimDirection = readAim(player, origin, direction)
+		if not aimOrigin then
 			return
 		end
 
-		service.setAim(player, position, sanitizeTime(clientTime))
+		service.setAim(player, aimOrigin, aimDirection, sanitizeTime(clientTime))
 	end)
 
 	Players.PlayerRemoving:Connect(function(player)

@@ -20,8 +20,11 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SharedFolder = ReplicatedStorage:WaitForChild("SharedWeaponSystem")
 local Signal = require(SharedFolder.Packages.Signal)
 local Trove = require(SharedFolder.Packages.Trove)
+local AimHistory = require(script.Parent.AimHistory)
 local FireController = require(script.Parent.FireController)
 local ShotPipeline = require(script.Parent.ShotPipeline)
+local Aim = require(script.Parent.Parent.Shot.Aim)
+local ignoredByGuns = require(SharedFolder.Modules.RayFilter)
 
 local Gun = {}
 Gun.__index = Gun
@@ -39,14 +42,20 @@ function Gun.new(tool: Tool, dataName: string, data)
 	self.Reloading = false
 	self.Shooting = false
 
-	-- The latest aim point reported by the shooter, and the one before it.
-	self.Aim = { current = Vector3.zero, last = Vector3.zero, time = nil :: number? }
+	-- Where the shooter has been aiming (camera origin + direction samples), so each
+	-- shot can use the aim at the moment it happened. AimClientTime is the shooter's
+	-- own timestamp of the latest sample, kept for lag compensation.
+	self.AimHistory = AimHistory.new()
+	self.AimClientTime = nil :: number?
 
 	self._fire = FireController.new()
 	self._reloadToken = 0
 	self._reloadThread = nil :: thread?
+	self._muzzle = nil :: { time: number, position: Vector3 }? -- muzzle position at the previous step
 	self._filter = RaycastParams.new()
 	self._filter.FilterType = Enum.RaycastFilterType.Exclude
+	self._aimFilter = RaycastParams.new()
+	self._aimFilter.FilterType = Enum.RaycastFilterType.Exclude
 
 	-- Everything that must be cleaned up when the gun goes away.
 	self.Trove = Trove.new()
@@ -68,6 +77,17 @@ end
 function Gun:GetFilter(): RaycastParams
 	self._filter.FilterDescendantsInstances = if self.Character then { self.Character } else {}
 	return self._filter
+end
+
+-- The raycast filter for the aim ray: like GetFilter, and it also skips the
+-- shared RayFilter list (things guns should not aim at).
+function Gun:GetAimFilter(): RaycastParams
+	local list = table.clone(ignoredByGuns)
+	if self.Character then
+		table.insert(list, self.Character)
+	end
+	self._aimFilter.FilterDescendantsInstances = list
+	return self._aimFilter
 end
 
 function Gun:_setState(key: string, value: any)
@@ -122,32 +142,37 @@ function Gun:Unequip()
 	self.OnUnequip:Fire()
 end
 
--- Record where the shooter is aiming. `clientTime` is their workspace server
--- time when they aimed, kept for lag compensation.
-function Gun:SetAim(position: Vector3, clientTime: number?)
-	self.Aim.current = position
-	self.Aim.time = clientTime or self.Aim.time
+-- Record where the shooter is aiming: the camera's origin and unit direction.
+-- `clientTime` is their workspace server time when they aimed, kept for lag
+-- compensation. The sample is stamped with the time it arrived.
+function Gun:SetAim(origin: Vector3, direction: Vector3, clientTime: number?)
+	self.AimHistory:Add(os.clock(), origin, direction)
+	self.AimClientTime = clientTime or self.AimClientTime
 end
 
--- Pull (held = true) or release (held = false) the trigger. `startingAim`
--- snaps the aim so the first shot goes where the shooter was pointing at the click.
-function Gun:SetTrigger(held: boolean, startingAim: Vector3?, clientTime: number?)
+-- Pull (held = true) or release (held = false) the trigger. A pull may carry the
+-- aim at the click (`origin` + `direction`), which replaces the aim history so
+-- the first shot goes exactly where the shooter was pointing.
+function Gun:SetTrigger(held: boolean, origin: Vector3?, direction: Vector3?, clientTime: number?)
 	if not self.Character or self.Reloading then
 		return
 	end
 
-	if startingAim then
-		self.Aim.last = startingAim
-		self.Aim.current = startingAim
-		self.Aim.time = clientTime or self.Aim.time
+	local now = os.clock()
+
+	if origin and direction then
+		self.AimHistory:Reset()
+		self.AimHistory:Add(now, origin, direction)
+		self.AimClientTime = clientTime or self.AimClientTime
 	end
 
 	if held then
-		local accepted, nextState = FireController.press(self._fire, self.Data, os.clock())
+		local accepted, nextState = FireController.press(self._fire, self.Data, now)
 		if not accepted then
 			return
 		end
 		self._fire = nextState
+		self._muzzle = nil -- a new burst of fire has no previous step to interpolate from
 	else
 		self._fire = FireController.release(self._fire, self.Data)
 	end
@@ -167,18 +192,27 @@ function Gun:Step(now: number)
 		return
 	end
 
+	local data = self.Data
+
 	-- RELOAD = false means the gun never runs out: ammo is neither limited nor spent.
-	local limited = self.Data.RELOAD
-	local shots, nextState = FireController.step(self._fire, self.Data, now, if limited then self.Ammo else math.huge)
-	self._fire = nextState
+	local limited = data.RELOAD
+	local before = self._fire
+	local shots, after = FireController.step(before, data, now, if limited then self.Ammo else math.huge)
+	self._fire = after
+
+	local muzzleNow = Aim.muzzlePosition(self.Tool)
+	local previousMuzzle = self._muzzle
+	self._muzzle = if muzzleNow then { time = now, position = muzzleNow } else nil
 
 	if shots > 0 then
 		if limited then
 			self:_setState("Ammo", self.Ammo - shots)
 		end
 
-		local results = ShotPipeline.run(self, shots)
-		self.Aim.last = self.Aim.current
+		-- Each shot is placed at the moment it really happened, which at a high fire
+		-- rate is not the moment of this step (several shots can fall in one frame).
+		local times = FireController.shotTimes(before, data, shots)
+		local results = ShotPipeline.run(self, times, now, previousMuzzle, muzzleNow)
 		self.Fired:Fire(shots, results)
 	end
 

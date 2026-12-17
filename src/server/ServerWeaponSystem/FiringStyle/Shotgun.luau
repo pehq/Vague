@@ -25,13 +25,12 @@ local Shotgun: WeaponTypes.FiringStyle = {
 		local spread = data.SHOTGUN_SPREAD or data.SPREAD
 
 		for volley = 1, ctx.shots do
-			local target = Aim.target(ctx, volley)
-			local aimDirection = Aim.direction(ctx.muzzle, target, 0)
+			local origin, aimDirection = Aim.shot(ctx, volley, 0)
 
 			for pellet = 1, pellets do
 				local primary = pellet == 1
 				table.insert(shots, {
-					origin = ctx.muzzle,
+					origin = origin,
 					direction = if primary then aimDirection else SpreadDir(aimDirection, spread),
 					range = if primary then primaryRange else secondaryRange,
 					damageScale = damageScale,

@@ -37,8 +37,7 @@ local SwiftCastStyle: WeaponTypes.FiringStyle = {
 		local radius = if useSphere then (data.SPHERE_RAY_RADIUS or 0.5) else nil
 
 		for index = 1, ctx.shots do
-			local target = Aim.target(ctx, index)
-			local direction = Aim.direction(ctx.muzzle, target, data.SPREAD)
+			local origin, direction = Aim.shot(ctx, index, data.SPREAD)
 			local velocity = direction * speed
 
 			-- The projectile outlives this call, so it gets its own filter.
@@ -46,8 +45,8 @@ local SwiftCastStyle: WeaponTypes.FiringStyle = {
 			filter.FilterType = ctx.filter.FilterType
 			filter.FilterDescendantsInstances = ctx.filter.FilterDescendantsInstances
 
-			SwiftCast.SpawnProjectile({
-				Position = ctx.muzzle,
+			local projectile = SwiftCast.SpawnProjectile({
+				Position = origin,
 				Velocity = velocity,
 				Acceleration = acceleration,
 				MaxFlyTime = maxTime,
@@ -68,8 +67,16 @@ local SwiftCastStyle: WeaponTypes.FiringStyle = {
 				end,
 			})
 
+			-- The shot happened `elapsed` seconds before this step. Catch the projectile up, so
+			-- several shots in one frame are spread along their path instead of all starting
+			-- at the muzzle. Hits during the catch-up are detected as usual.
+			local elapsed = ctx.now - ctx.times[index]
+			if elapsed > 0 then
+				SwiftCast.StepProjectile(projectile, elapsed)
+			end
+
 			-- radius is sent as 0 for a plain ray: a nil in the middle of remote arguments is easy to lose.
-			ctx.vfx("SwiftCastProjectile", ctx.muzzle, velocity, acceleration, maxTime, maxDistance, radius or 0, ctx.owner)
+			ctx.vfx("SwiftCastProjectile", origin, velocity, acceleration, maxTime, maxDistance, radius or 0, ctx.owner)
 		end
 
 		return {}

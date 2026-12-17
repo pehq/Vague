@@ -46,7 +46,8 @@ export type WeaponData = {
 	PROJECTILE_LAUNCH_POWER: number?,
 	PROJECTILE_GRAVITY: number?, -- SwiftCast: fraction of workspace gravity, 0 = straight line
 
-	ANIMATIONS: { Idle: string?, Reload: string?, Shoot: string? }?,
+	-- Animation asset ids. Always present, always strings: use "" for "no animation".
+	ANIMATIONS: { Idle: string, Reload: string, Shoot: string },
 }
 
 -- One bullet (or pellet, or beam) that a firing style wants fired.
@@ -81,10 +82,15 @@ export type ShotContext = {
 	tool: Tool,
 	owner: Model, -- the character holding the gun
 	shots: number, -- how many shots are owed this step
-	muzzle: Vector3,
-	aimFrom: Vector3, -- aim at the previous step
-	aimTo: Vector3, -- aim now
-	filter: RaycastParams,
+	times: { number }, -- when each of those shots happened (os.clock time), oldest first
+	now: number, -- the time of this step; every entry of `times` is at or before it
+	-- Where the muzzle was, and where the shooter's camera ray pointed (origin, unit
+	-- direction), at the moment of shot `index`. Always use these rather than a
+	-- single position per step: at high fire rates several shots land in one step.
+	muzzleAt: (index: number) -> Vector3,
+	aimAt: (index: number) -> (Vector3, Vector3),
+	filter: RaycastParams, -- what bullets can hit (everything except the shooter)
+	aimFilter: RaycastParams, -- what the aim ray can hit (also skips the shared RayFilter list)
 	fireTime: number?, -- client timestamp of the latest aim, for lag compensation
 	-- Escape hatches for styles that resolve their own hits (projectiles):
 	damage: (humanoid: Humanoid, part: BasePart?, limb: Enum.Limb?, scale: number) -> (),

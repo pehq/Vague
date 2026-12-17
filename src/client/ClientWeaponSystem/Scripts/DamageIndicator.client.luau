@@ -46,6 +46,10 @@ Remotes.DamageIndicator.OnClientEvent:Connect(function(dmg:number, hp:number, mh
 	SoundService["bass.wav"].PitchShiftSoundEffect.Octave = 1 + ((1 - hp / mhp) / 2)
 	SoundService["bass.wav"]:Play()
 
+	if hit == nil then
+		return
+	end
+
 	--Create a GUI object indicating that damage was done.
 	local dmgIndication = indicated[hit]
 	if dmgIndication == nil then

@@ -24,8 +24,10 @@ local DEFAULTS = {
 	SPHERE_RAY_RADIUS = 0.5,
 	GUNTYPE = "Default",
 
-	ANIMATIONS = {} --TODO: Animations are terrible right now, need to hire an animator for gun animations later.
-	-- {
+	-- Always all three entries, always strings: "" means no animation.
+	--TODO: Animations are terrible right now, need to hire an animator for gun animations later.
+	ANIMATIONS = { Idle = "", Reload = "", Shoot = "" },
+	-- ANIMATIONS = {
 	-- 	Idle = "rbxassetid://139910156929242",
 	-- 	Reload = "rbxassetid://111849297455299",
 	-- 	Shoot = "rbxassetid://102081206061059",
@@ -52,8 +54,8 @@ function TestWeaponBase.flatDamage(amount: number)
 	return TestWeaponBase.damage(amount, amount, amount, amount, amount)
 end
 
--- Builds a weapon: the defaults with `overrides` on top. Set a field to `false`
--- to remove it (used for ANIMATIONS).
+-- Builds a weapon: the defaults with `overrides` on top. Field types never change:
+-- ANIMATIONS always has Idle, Reload and Shoot, and "" means "no animation".
 function TestWeaponBase.new(overrides)
 	local data = table.clone(DEFAULTS)
 	data.ANIMATIONS = table.clone(DEFAULTS.ANIMATIONS)
@@ -62,10 +64,6 @@ function TestWeaponBase.new(overrides)
 	for key, value in overrides do
 		data[key] = value
 	end
-	if data.ANIMATIONS == false then
-		data.ANIMATIONS = nil
-	end
-
 	return data
 end
 

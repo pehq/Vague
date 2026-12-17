@@ -1,6 +1,11 @@
 --!nonstrict
 -- The only code on the client that sends weapon input to the server:
--- the aim point, pulling and releasing the trigger, and reload.
+-- where the player is aiming, pulling and releasing the trigger, and reload.
+--
+-- The client reports its aim as the camera ray (a start position and a unit
+-- direction) and never works out an end point. It does not raycast and does not
+-- decide where a bullet goes; the server turns the ray into a shot, so that
+-- aiming mechanics (spread, convergence, recoil) can live on the server.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -11,11 +16,12 @@ local SharedFolder = ReplicatedStorage:WaitForChild("SharedWeaponSystem")
 local Names = require(SharedFolder.Modules.Names)
 local RemoteAccess = require(SharedFolder.Modules.RemoteAccess)
 local Trove = require(SharedFolder.Packages.Trove)
-local ignoredByGuns = require(SharedFolder.Modules.RayFilter)
 
-local AIM_RANGE = 1000
-local MOVE_THRESHOLD = 0.01 -- studs the aim must move before it is sent again
-local SEND_INTERVAL = 1 / 30 -- the server accepts more, but this is plenty
+local ORIGIN_THRESHOLD = 0.01 -- studs the camera must move before a new sample is sent
+local DIRECTION_THRESHOLD = 1e-4 -- change in the unit direction (about 0.006 degrees)
+-- The server steps once per frame and a gun can fire several shots per step, so it wants
+-- a fresh sample about every step. The server accepts a bit more than this.
+local SEND_INTERVAL = 1 / 60
 
 local InputController = {}
 
@@ -31,24 +37,12 @@ function InputController.start(controls: Instance, guiValues: Instance): () -> (
 
 	local trove = Trove.new()
 
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Exclude
-
-	local function updateFilter()
-		local list = table.clone(ignoredByGuns)
-		if player.Character then
-			table.insert(list, player.Character)
-		end
-		params.FilterDescendantsInstances = list
-	end
-	trove:Connect(player.CharacterAdded, updateFilter)
-	updateFilter()
-
-	-- World position under the mouse (or crosshair), or nil if the player is not holding a tool.
-	local function sampleAim(): Vector3?
+	-- The camera ray under the mouse (or the crosshair): its origin and unit direction.
+	-- Returns nil if the player is not holding a tool.
+	local function sampleAim(): (Vector3?, Vector3?)
 		local character = player.Character
 		if not character or not character.Parent or not character:FindFirstChildOfClass("Tool") then
-			return nil
+			return nil, nil
 		end
 
 		local ray
@@ -62,11 +56,10 @@ function InputController.start(controls: Instance, guiValues: Instance): () -> (
 			ray = camera:ViewportPointToRay(point.X, point.Y)
 		end
 
-		local result = workspace:Raycast(ray.Origin, ray.Direction * AIM_RANGE, params)
-		return if result then result.Position else ray.Origin + ray.Direction * AIM_RANGE
+		return ray.Origin, ray.Direction.Unit
 	end
 
-	local lastSent = Vector3.zero
+	local lastOrigin, lastDirection = Vector3.zero, Vector3.zero
 	local lastSentAt = 0
 	trove:Connect(RunService.RenderStepped, function()
 		local now = os.clock()
@@ -74,21 +67,29 @@ function InputController.start(controls: Instance, guiValues: Instance): () -> (
 			return
 		end
 
-		local position = sampleAim()
-		if not position or (position - lastSent).Magnitude < MOVE_THRESHOLD then
+		local origin, direction = sampleAim()
+		if not origin then
 			return
 		end
 
-		lastSent = position
+		if (origin - lastOrigin).Magnitude < ORIGIN_THRESHOLD and (direction - lastDirection).Magnitude < DIRECTION_THRESHOLD then
+			return -- the camera has not moved
+		end
+
+		lastOrigin, lastDirection = origin, direction
 		lastSentAt = now
-		aim:FireServer(position, workspace:GetServerTimeNow())
+		aim:FireServer(origin, direction, workspace:GetServerTimeNow())
 	end)
 
 	trove:Connect(controls.Shoot.Pressed, function()
-		-- Send a fresh aim with the click so the first shot goes where the player is pointing.
-		local position = sampleAim() or lastSent
-		lastSent = position
-		shoot:FireServer(true, position, workspace:GetServerTimeNow())
+		-- Send a fresh sample with the click so the first shot goes where the player is pointing.
+		local origin, direction = sampleAim()
+		if origin then
+			lastOrigin, lastDirection = origin, direction
+			shoot:FireServer(true, origin, direction, workspace:GetServerTimeNow())
+		else
+			shoot:FireServer(true)
+		end
 	end)
 	trove:Connect(controls.Shoot.Released, function()
 		shoot:FireServer(false)

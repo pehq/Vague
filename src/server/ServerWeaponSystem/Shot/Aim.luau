@@ -3,7 +3,9 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Names = require(ReplicatedStorage.SharedWeaponSystem.Modules.Names)
 local SpreadDir = require(ReplicatedStorage.SharedWeaponSystem.Utils.SpreadDir)
+local WeaponTypes = require(ReplicatedStorage.SharedWeaponSystem.Modules.WeaponTypes)
 
 local Aim = {}
 
@@ -29,19 +31,45 @@ function Aim.muzzlePosition(tool: Tool): Vector3?
 	return nil
 end
 
--- A point far in front of the handle, used before a player has reported any aim.
-function Aim.fallbackTarget(tool: Tool, muzzle: Vector3): Vector3
+-- Straight out of the handle, used before a shooter has reported any aim.
+function Aim.fallbackDirection(tool: Tool): Vector3
 	local handle = tool:FindFirstChild("Handle")
 	if handle and handle:IsA("BasePart") then
-		return muzzle + handle.CFrame.LookVector * 100
+		return handle.CFrame.LookVector
 	end
-	return muzzle + Vector3.new(0, 0, -100)
+	return Vector3.new(0, 0, -1)
 end
 
--- Aim point for the `index`-th of the context's `shots` shots. Shots fired in
--- the same step are spread evenly between the previous and the current aim.
-function Aim.target(ctx: { aimFrom: Vector3, aimTo: Vector3, shots: number }, index: number): Vector3
-	return ctx.aimFrom:Lerp(ctx.aimTo, index / ctx.shots)
+-- The point the shooter's crosshair is over: the first thing the camera ray hits,
+-- or a far point along it. The search starts no earlier than the muzzle's depth
+-- along the ray, so something between the camera and the gun (a wall behind the
+-- shooter) cannot pull the aim backwards.
+function Aim.convergencePoint(
+	filter: RaycastParams,
+	cameraOrigin: Vector3,
+	cameraDirection: Vector3,
+	muzzle: Vector3
+): Vector3
+	local depth = math.max(0, (muzzle - cameraOrigin):Dot(cameraDirection))
+	local start = cameraOrigin + cameraDirection * depth
+
+	local result = workspace:Raycast(start, cameraDirection * Names.AimRange, filter)
+	if result then
+		return result.Position
+	end
+	return start + cameraDirection * Names.AimRange
+end
+
+-- Where the `index`-th shot of a step starts and which way it goes: from the muzzle
+-- as it was when that shot happened, towards what the shooter's camera ray was
+-- pointing at the same moment, plus up to `spreadDegrees` of random spread.
+-- The client only reports a camera origin and direction; the server decides
+-- where the bullet goes.
+function Aim.shot(ctx: WeaponTypes.ShotContext, index: number, spreadDegrees: number): (Vector3, Vector3)
+	local muzzle = ctx.muzzleAt(index)
+	local cameraOrigin, cameraDirection = ctx.aimAt(index)
+	local target = Aim.convergencePoint(ctx.aimFilter, cameraOrigin, cameraDirection, muzzle)
+	return muzzle, Aim.direction(muzzle, target, spreadDegrees)
 end
 
 -- Unit direction from `origin` to `target`, with up to `spreadDegrees` of random spread.

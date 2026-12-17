@@ -176,3 +176,49 @@ Things to know:
   touching remotes; `Presentation.broadcast` is what it calls.
 * I could not run SwiftCast or the new VFX module in a real Roblox session, so
   **test them in Studio** (one projectile at a wall, at a player, and with gravity).
+
+
+---
+
+## Follow-up: aim protocol, shots between frames, constant-typed animations
+
+### The client sends a ray, not a point
+
+`InputController` no longer raycasts. The `Mouse` (aim) and `Shoot` remotes now carry the camera
+ray: a **start position and a unit direction**, never an end point:
+
+* `Mouse(origin, direction, clientTime)` and `Shoot(keydown, origin?, direction?, clientTime?)`
+* The server (`Net`) accepts the ray only if both are real vectors, the direction has a length of about 1,
+  and the origin is within `Names.MaxAimOriginDistance` (150 studs) of the shooter's root part.
+* `Aim.shot` (server) turns the ray into a bullet. It finds what the crosshair is over by raycasting along the
+  ray from the muzzle's depth (so something behind the shooter cannot pull the aim backwards), then fires from
+  the muzzle towards that point, with spread. This is the old "bullets land on the crosshair" behaviour, now decided by
+  the server. If you would rather have bullets fly parallel to the camera ray (no convergence), that is a one-line
+  change in `Aim.shot`.
+* The shared `RayFilter` list used to be applied by the client; the server now applies it to the **aim** ray.
+  Bullets still only skip the shooter, as before.
+
+### Shots between frames
+
+At 100 shots per second, 1 to 2 shots belong to every 60 Hz frame. The old code gave all of them one aim, so they
+landed on the same point (120 of 200 shots in the model). Now every shot is placed at the moment it really happened:
+
+* `FireController.shotTimes` gives each shot its true time (`lastFired + k * interval`).
+* `AimHistory` keeps the recent aim samples and answers "where was the camera aiming at time t": interpolated between
+  samples, continued for at most 80 ms past the newest one, and held when the shooter has stopped aiming.
+* The muzzle is interpolated between the previous step and this one, so moving shooters do not stack shots on one spot.
+* `SwiftCast` projectiles are caught up by the time since their shot (`StepProjectile`), so a burst of projectiles in
+  one frame is spread along its path instead of starting at the muzzle.
+* The client sends up to 60 aim samples a second (the server accepts 90).
+
+`ShotContext` changed accordingly: `muzzle`, `aimFrom` and `aimTo` are gone. Styles call `Aim.shot(ctx, index, spread)`,
+which returns the muzzle and bullet direction for that shot; `ctx.times`, `ctx.now`, `ctx.muzzleAt(i)` and `ctx.aimAt(i)`
+are there for styles that need more.
+
+### `ANIMATIONS` always has the same shape
+
+`ANIMATIONS` is always `{ Idle = string, Reload = string, Shoot = string }`. An empty string means "no animation".
+`validateWeaponData` enforces it, `GunAnimator` treats `""` as none, and the test weapons no longer use `false` or `{}`
+to mean "no animations".
+
+Tests: `luau tests/aim.luau` (17), `luau tests/animator.luau` (12), `luau tests/run.luau` (22).

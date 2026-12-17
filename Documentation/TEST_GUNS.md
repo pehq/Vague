@@ -1,6 +1,6 @@
 # Test weapons
 
-Twenty-three weapons in `src/shared/SharedWeaponSystem/WeaponData/Test*.luau`. They share
+Twenty-four weapons in `src/shared/SharedWeaponSystem/WeaponData/Test*.luau`. They share
 defaults from `Utils/TestWeaponBase.luau`, so each file shows only what makes it different.
 Delete the `Test*` files and `TestWeaponBase.luau` when you are done.
 
@@ -26,9 +26,9 @@ Open Output while testing: the server logs anything that is wrong.
 | `TestAuto` | Full auto, 10 shots/s | Fires while held, stops on release. |
 | `TestBurst` | Burst of 3, 0.5s cooldown | Each click is exactly 3 shots. Releasing mid-burst still finishes it. A second click within 0.5s of the first is ignored. |
 | `TestCooldown` | `FIRE_COOLDOWN` 1.5s | Spam-clicking fires only once per 1.5s. |
-| `TestHighRate` | 100 shots/s | Several shots per frame. Ammo drops 100 per second (600 total) and the count stays correct. No server errors. |
+| `TestHighRate` | 100 shots/s, several shots per frame | Ammo drops 100 per second and the count stays correct; no server errors. **Sweep the camera across a wall while firing:** the hits form an even line or arc, not clumps of shots on the same point. Standing still, every shot lands on the same spot (spread aside). |
 | `TestSpray` | 6 degrees of spread | Hits scatter widely around the aim point. |
-| `TestPrecise` | 0 spread, 1000 studs | Every shot lands exactly on the aim point. |
+| `TestPrecise` | 0 spread, 1000 studs | Every shot lands exactly on the crosshair. Try it in third person against a wall a few studs away: the bullet still lands on the crosshair even though the gun is off to one side of the camera. |
 
 ## Ammo and reload
 
@@ -62,7 +62,8 @@ Open Output while testing: the server logs anything that is wrong.
 
 | Weapon | What it tests | Expect |
 | --- | --- | --- |
-| `TestNoAnimations` | No `ANIMATIONS` table | Everything works. No errors in Output. |
+| `TestAnimated` | The only test weapon with animations | See **Animations** below. |
+| `TestNoAnimations` | Every `ANIMATIONS` entry is `""` | Everything works. No errors in Output. (The other test weapons also use `""` until real animations exist.) |
 | `TestUnknownType` | `GUNTYPE = "Laser"` (not implemented) | Behaves like Default. |
 | `TestInvalid` | Broken data | Output shows `weapon data "TestInvalid" is invalid: ...` listing the problems. The tool does nothing and nothing errors. |
 
@@ -71,14 +72,26 @@ Also try a Tool with the `PekuGun` tag and no `WeaponData` attribute (expect a w
 
 ## For every gun
 
-* **Equip and unequip:** the idle animation starts on equip and stops on unequip (watch it on the second client).
-* **Stop firing:** the shooting animation stops on the other client within a fraction of a second.
+* **Aim:** the bullet goes where the crosshair is, in first and third person, and while the camera is moving.
 * **Die while holding a gun**, respawn, and equip again.
 * **HUD:** the ammo count, name and hit marker update.
 * **Output:** no errors or warnings during any of the above.
 
+## Animations (use `TestAnimated` with two clients)
+
+* **Equip, then unequip:** the idle animation starts on equip and **stops** on unequip, on both clients.
+* **Stop firing:** the shooting animation stops on the other client soon after you stop (a single semi-auto shot still plays out fully).
+* **Reload, then unequip mid-reload:** the reload animation stops.
+
+## Aim protocol
+
+The client sends its camera ray (a start position and a unit direction) and never an end point. The server works out
+where the crosshair is pointing and where each bullet goes. To check it, fire while turning the camera quickly with
+`TestHighRate` and `TestSwiftCast`: shots and projectiles should be spread along your sweep, not bunched.
+
 ## Automated checks
 
 * `luau tests/run.luau` — `FireController` and `DamageRules` (22 tests).
-* `luau tests/animator.luau` — animations are stopped, not just destroyed (10 tests).
-* Every `Test*` weapon was run through `validateWeaponData`: all pass except `TestInvalid`, which fails with the messages above.
+* `luau tests/animator.luau` — animations are stopped, not just destroyed; `""` means none (12 tests).
+* `luau tests/aim.luau` — `AimHistory` and `FireController.shotTimes`, including a model of the high fire rate problem (17 tests).
+* Every weapon in `WeaponData/` was run through `validateWeaponData`: all pass except `TestInvalid`, which fails with the messages above.

@@ -34,6 +34,7 @@ return table.freeze({
 	}),
 
 	-- Shared limits used by both sides.
-	MaxAimDistance = 1500, -- studs between a shooter and the aim point they report
+	MaxAimOriginDistance = 150, -- studs between a shooter and the camera origin they report
+	AimRange = 1000, -- how far the server looks along the camera ray for what the crosshair is over
 	MaxRewindSeconds = 1, -- how far back a client timestamp may point
 })

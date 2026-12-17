@@ -18,35 +18,51 @@ type ShotResult = WeaponTypes.ShotResult
 
 local ShotPipeline = {}
 
--- `gun` is a Gun (see Gun.luau). `shots` is how many shots are owed this step.
-function ShotPipeline.run(gun, shots: number): { ShotResult }
+-- Longest gap between two firing steps over which the muzzle is interpolated.
+local MAX_MUZZLE_GAP = 0.25
+
+-- `gun` is a Gun (see Gun.luau). `times` is when each shot owed this step happened
+-- (see FireController.shotTimes) and `now` is the time of the step.
+-- `previousMuzzle` is the muzzle position at the previous step ({ time, position }, or nil)
+-- and `muzzleNow` is where it is now; shots in between are placed along that path.
+function ShotPipeline.run(gun, times: { number }, now: number, previousMuzzle, muzzleNow: Vector3?): { ShotResult }
 	local owner = gun.Character
-	local muzzle = Aim.muzzlePosition(gun.Tool)
-	if not owner or not muzzle then
+	if not owner or not muzzleNow then
 		return {}
 	end
 
 	local data = gun.Data
-	local aim = gun.Aim
+	local history = gun.AimHistory
+	local straightAhead = Aim.fallbackDirection(gun.Tool)
 
-	-- Until the player has reported an aim point, shoot straight ahead.
-	local aimTo = aim.current
-	local aimFrom = aim.last
-	if aim.time == nil and aimTo == Vector3.zero then
-		aimTo = Aim.fallbackTarget(gun.Tool, muzzle)
-		aimFrom = aimTo
+	local function muzzleAt(index: number): Vector3
+		if previousMuzzle and now > previousMuzzle.time and now - previousMuzzle.time <= MAX_MUZZLE_GAP then
+			local fraction = math.clamp((times[index] - previousMuzzle.time) / (now - previousMuzzle.time), 0, 1)
+			return previousMuzzle.position:Lerp(muzzleNow, fraction)
+		end
+		return muzzleNow
+	end
+
+	local function aimAt(index: number): (Vector3, Vector3)
+		local origin, direction = history:At(times[index])
+		if origin then
+			return origin, direction
+		end
+		return muzzleNow, straightAhead -- no aim reported yet: shoot straight ahead
 	end
 
 	local ctx: ShotContext = {
 		data = data,
 		tool = gun.Tool,
 		owner = owner,
-		shots = shots,
-		muzzle = muzzle,
-		aimFrom = aimFrom,
-		aimTo = aimTo,
+		shots = #times,
+		times = times,
+		now = now,
+		muzzleAt = muzzleAt,
+		aimAt = aimAt,
 		filter = gun:GetFilter(),
-		fireTime = aim.time,
+		aimFilter = gun:GetAimFilter(),
+		fireTime = gun.AimClientTime,
 		damage = function(humanoid, part, limb, scale)
 			local perLimb = data.BODY_DAMAGE[limb or Enum.Limb.Unknown]
 			local amount = (perLimb or data.BODY_DAMAGE[Enum.Limb.Unknown]) * scale

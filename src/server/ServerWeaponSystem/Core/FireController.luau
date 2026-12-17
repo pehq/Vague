@@ -80,6 +80,20 @@ function FireController.cancel(state: FireState): FireState
 	return nextState
 end
 
+-- When each of the `count` shots that `step` just returned actually happened.
+-- Pass the state from BEFORE the step: shot k happened k intervals after
+-- `state.lastFired`. All of them are at or before the time of the step. Shots
+-- of one step can be several intervals apart, so callers use these times
+-- (not the step's time) to position each shot.
+function FireController.shotTimes(state: FireState, data: FireData, count: number): { number }
+	local interval = FireController.interval(data)
+	local times: { number } = table.create(count, 0)
+	for k = 1, count do
+		times[k] = state.lastFired + k * interval
+	end
+	return times
+end
+
 -- Advance time. Returns how many shots to fire right now (already limited by
 -- `ammo` and, for bursts, by what is left of the burst) and the new state.
 function FireController.step(state: FireState, data: FireData, now: number, ammo: number): (number, FireState)

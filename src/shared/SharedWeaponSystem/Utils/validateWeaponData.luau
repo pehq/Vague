@@ -44,6 +44,18 @@ local function validateWeaponData(data: any): { string }
 		table.insert(problems, "BODY_DAMAGE must be a table with an Enum.Limb.Unknown entry")
 	end
 
+	-- ANIMATIONS always has the same shape; an empty string means "no animation".
+	local animations = data.ANIMATIONS
+	if typeof(animations) ~= "table" then
+		table.insert(problems, 'ANIMATIONS must be a table (use "" for an animation you do not have)')
+	else
+		for _, name in { "Idle", "Reload", "Shoot" } do
+			if typeof(animations[name]) ~= "string" then
+				table.insert(problems, `ANIMATIONS.{name} must be a string (use "" for none)`)
+			end
+		end
+	end
+
 	if data.GUNTYPE == "Shotgun" then
 		number("BULLETS_PER_SHOT", 1)
 		number("SHOTGUN_SPREAD", 0)
