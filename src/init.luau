@@ -1,6 +1,7 @@
 --Pehq
 --This used to package the system into one modulescript as a model.
 
+local LodDataService = game:GetService("LodDataService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 local StarterPlayer = game:GetService("StarterPlayer")
@@ -44,6 +45,12 @@ local function SetUp()
     script.shared.SharedWeaponSystem.Parent = ReplicatedStorage
     script.client.ClientWeaponSystem.Parent = StarterPlayer.StarterPlayerScripts
     script.server.ServerWeaponSystem.Parent = ServerScriptService
+    
+    --load UI
+    local VagueUI = Instance.new("Folder")
+    VagueUI.Name = "VagueUI"
+    VagueUI.Parent = StarterPlayer.StarterPlayerScripts
+    load(script.ui, VagueUI)
 end
 
 SetUp() --runs once it is required.

@@ -18,12 +18,12 @@
     "ServerScriptService": {
         "ServerWeaponSystem": {
           "$path": "src/server/ServerWeaponSystem",
-          "$ignoreUnknownInstances": true,
+          "$ignoreUnknownInstances": true
+        },
 
-          "ServerPackages": {
+        "ServerPackages": {
             "$path": "ServerPackages",
             "RollbackHitbox": { "$path": "lib/RollbackHitbox/src" }
-          }
         }
     },
 
