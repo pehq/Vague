@@ -6,7 +6,7 @@
 /*.rbxl.lock
 
 # other lock files
-*.lock
+/*.lock
 
 # Package manager
 /Packages
