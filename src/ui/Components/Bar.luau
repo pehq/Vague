@@ -15,18 +15,15 @@ export type Props = {
 
 local function Bar(props: Props)
 	return e("Frame", {
-		Size = props.size or UDim2.new(1, 0, 0, 8),
+		Size = props.size or UDim2.new(1, 0, 0, 20),
 		LayoutOrder = props.layoutOrder,
 		BackgroundColor3 = Theme.colors.barTrack,
 		BorderSizePixel = 0,
 	}, {
-		Corner = e("UICorner", { CornerRadius = UDim.new(1, 0) }),
 		Fill = e("Frame", {
 			Size = UDim2.fromScale(math.clamp(props.fraction, 0, 1), 1),
 			BackgroundColor3 = props.fillColor,
 			BorderSizePixel = 0,
-		}, {
-			Corner = e("UICorner", { CornerRadius = UDim.new(1, 0) }),
 		}),
 	})
 end

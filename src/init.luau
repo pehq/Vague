@@ -47,10 +47,7 @@ local function SetUp()
     script.server.ServerWeaponSystem.Parent = ServerScriptService
     
     --load UI
-    local VagueUI = Instance.new("Folder")
-    VagueUI.Name = "VagueUI"
-    VagueUI.Parent = StarterPlayer.StarterPlayerScripts
-    load(script.ui, VagueUI)
+    script.ui.Parent = StarterPlayer.StarterPlayerScripts
 end
 
 SetUp() --runs once it is required.

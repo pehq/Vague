@@ -18,7 +18,7 @@ local function AmmoDisplay()
 	return e("Frame", {
 		AnchorPoint = Vector2.new(1, 1),
 		Position = UDim2.new(1, -Theme.padding, 1, -Theme.padding),
-		Size = UDim2.fromOffset(220, 56),
+		Size = UDim2.fromOffset(120, 56),
 		BackgroundTransparency = 1,
 	}, {
 		Layout = e("UIListLayout", {
@@ -34,6 +34,8 @@ local function AmmoDisplay()
 			TextColor3 = Theme.colors.text,
 			TextSize = Theme.textSize.ammo,
 			FontFace = Theme.fontBold,
+			TextStrokeColor3 = Color3.fromRGB(34, 34, 34),
+			TextStrokeTransparency = 0,
 			TextXAlignment = Enum.TextXAlignment.Right,
 		}),
 		Bar = e(Bar, {
