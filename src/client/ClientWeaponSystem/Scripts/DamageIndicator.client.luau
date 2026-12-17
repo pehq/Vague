@@ -17,6 +17,10 @@ dmgScreenGui.Parent = plrGui
 
 local indicated = {}
 
+function offsetPos(x, s)
+	return 1 / (-x - 1/s) + s
+end
+
 function newDmgUI(adornee, num)
 	local bbg = Instance.new("BillboardGui")
 	bbg.Size = UDim2.fromOffset(25, 25)
@@ -58,6 +62,7 @@ Remotes.DamageIndicator.OnClientEvent:Connect(function(dmg:number, hp:number, mh
 		indicated[hit] = {
 			dmg,
 			os.clock(),
+			os.clock(),
 			bbg.TextLabel
 		}
 	else
@@ -69,15 +74,16 @@ end)
 RunService.Heartbeat:Connect(function(dt)
 	for i, v in pairs(indicated) do
 		--drift effect
-		v[3].Parent.StudsOffsetWorldSpace += Vector3.yAxis * dt / 2
+		print(os.clock() - v[3])
+		v[4].Parent.StudsOffsetWorldSpace = Vector3.yAxis * offsetPos(os.clock() - v[3], 3)
 
 		--Set text
-		v[3].Text = math.round(v[1])
+		v[4].Text = math.round(v[1])
 		
 		--clean up once finished
 		if os.clock() - v[2] > 3 then
 			--Clean up
-			v[3]:Destroy()
+			v[4]:Destroy()
 			indicated[i] = nil
 		end
 	end
