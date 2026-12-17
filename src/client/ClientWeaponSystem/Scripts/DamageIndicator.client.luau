@@ -74,7 +74,6 @@ end)
 RunService.Heartbeat:Connect(function(dt)
 	for i, v in pairs(indicated) do
 		--drift effect
-		print(os.clock() - v[3])
 		v[4].Parent.StudsOffsetWorldSpace = Vector3.yAxis * offsetPos(os.clock() - v[3], 3)
 
 		--Set text
