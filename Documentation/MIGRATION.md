@@ -19,9 +19,6 @@ and **Trove** (no ECS).
    `LocalGunHandler` (client).
 5. Play-test with the checklist at the bottom.
 
-`ServerDependencies/.gitkeep` is new: the project file maps that folder, and Git does not
-track empty folders, so a fresh clone could not run `rojo serve`.
-
 Non-script instances in the place file keep working untouched: `Remotes`
 (Shoot, Reload, Mouse, DamageIndicator, UnreliableVFX), `Configuration.FriendlyFire`,
 `GuiValues`, `Controls`, `Models`, the GUI. `RemoteAccess` uses them if they exist

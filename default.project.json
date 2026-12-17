@@ -20,7 +20,7 @@
           "$path": "src/server/ServerWeaponSystem",
           "$ignoreUnknownInstances": true,
 
-          "ServerDependencies": {
+          "ServerPackages": {
             "$path": "ServerPackages",
             "RollbackHitbox": { "$path": "lib/RollbackHitbox/src" }
           }

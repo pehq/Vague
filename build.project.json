@@ -1,0 +1,14 @@
+{
+  "name": "Vague",
+  "tree": {
+    "$path": "src",
+    "ServerPackages": {
+        "$path": "src",
+        "RollbackHitbox": { "$path": "lib/RollbackHitbox/src" }
+    },
+    "Packages": {
+        "$path": "Packages",
+        "SwiftCast": { "$path": "lib/SwiftCast/src"}
+    } 
+  }
+}
