@@ -18,8 +18,10 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local SharedFolder = ReplicatedStorage:WaitForChild("SharedWeaponSystem")
-local Signal = require(SharedFolder.Packages.Signal)
-local Trove = require(SharedFolder.Packages.Trove)
+local Packages = ReplicatedStorage.Packages
+
+local Signal = require(Packages.Signal)
+local Trove = require(Packages.Trove)
 local AimHistory = require(script.Parent.AimHistory)
 local FireController = require(script.Parent.FireController)
 local ShotPipeline = require(script.Parent.ShotPipeline)

@@ -7,9 +7,11 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local SharedFolder = ReplicatedStorage:WaitForChild("SharedWeaponSystem")
+local Packages = ReplicatedStorage.Packages
+
 local Names = require(SharedFolder.Modules.Names)
 local RemoteAccess = require(SharedFolder.Modules.RemoteAccess)
-local Trove = require(SharedFolder.Packages.Trove)
+local Trove = require(Packages.Trove)
 
 local ClientWeaponSystem = script.Parent.Parent
 local ClientState = require(ClientWeaponSystem.Modules.ClientState)

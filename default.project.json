@@ -4,14 +4,14 @@
     "$className": "DataModel",
 
     "ReplicatedStorage": {
-      "SharedWeaponSystem": {
-        "$path": "src/shared/SharedWeaponSystem",
-        "$ignoreUnknownInstances": true,
-
-        "Packages": {
+      "Packages": {
           "$path": "Packages",
           "SwiftCast": { "$path": "lib/SwiftCast/src"}
         },
+      
+      "SharedWeaponSystem": {
+        "$path": "src/shared/SharedWeaponSystem",
+        "$ignoreUnknownInstances": true,
 
         "LocalDependencies": {
           "$path": "LocalDependencies"

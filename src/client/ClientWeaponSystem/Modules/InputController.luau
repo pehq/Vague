@@ -13,9 +13,11 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local SharedFolder = ReplicatedStorage:WaitForChild("SharedWeaponSystem")
+local Packages = ReplicatedStorage.Packages
+
 local Names = require(SharedFolder.Modules.Names)
 local RemoteAccess = require(SharedFolder.Modules.RemoteAccess)
-local Trove = require(SharedFolder.Packages.Trove)
+local Trove = require(Packages.Trove)
 
 local ORIGIN_THRESHOLD = 0.01 -- studs the camera must move before a new sample is sent
 local DIRECTION_THRESHOLD = 1e-4 -- change in the unit direction (about 0.006 degrees)

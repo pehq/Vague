@@ -9,8 +9,10 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local SharedFolder = ReplicatedStorage:WaitForChild("SharedWeaponSystem")
-local Signal = require(SharedFolder.Packages.Signal)
-local Trove = require(SharedFolder.Packages.Trove)
+local Packages = ReplicatedStorage.Packages
+
+local Signal = require(Packages.Signal)
+local Trove = require(Packages.Trove)
 
 local ClientState = {}
 ClientState.Changed = Signal.new()

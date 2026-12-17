@@ -10,7 +10,9 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local SharedFolder = ReplicatedStorage:WaitForChild("SharedWeaponSystem")
-local SwiftCast = require(SharedFolder.Packages.SwiftCast)
+local Packages = ReplicatedStorage.Packages
+
+local SwiftCast = require(Packages.SwiftCast)
 local ignoredByGuns = require(SharedFolder.Modules.RayFilter)
 
 local COLOR = Color3.fromRGB(255, 200, 80)
