@@ -3,12 +3,14 @@
   "tree": {
     "$path": "src",
     "ServerPackages": {
-        "$path": "src",
+        "$path": "ServerPackages",
         "RollbackHitbox": { "$path": "lib/RollbackHitbox/src" }
     },
     "Packages": {
         "$path": "Packages",
         "SwiftCast": { "$path": "lib/SwiftCast/src"}
-    } 
+    },
+
+    "assets": {"$path": "assets"}
   }
 }

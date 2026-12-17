@@ -1,7 +1,6 @@
 --Pehq
 --This used to package the system into one modulescript as a model.
 
-local Packages = game:GetService("Packages")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 local StarterPlayer = game:GetService("StarterPlayer")
@@ -15,22 +14,29 @@ local function load(folder, destination)
 end
 
 local function SetUp()
-    Vague[script.shared.SharedWeaponSystem.Name] = script.shared.SharedWeaponSystem
-    Vague[script.client.ClientWeaponSystem.Name] = script.client.ClientWeaponSystem
-    Vague[script.server.ServerWeaponSystem.Name] = script.server.ServerWeaponSystem
-
+    Vague["SharedWeaponSystem"] = script.shared.SharedWeaponSystem
+    Vague["ClientWeaponSystem"] = script.client.ClientWeaponSystem
+	Vague["ServerWeaponSystem"] = script.server.ServerWeaponSystem
+	
+	--load assets
+	script.assets.ToolStorage.Parent = Vague.SharedWeaponSystem
+	script.assets.Models.Parent = Vague.SharedWeaponSystem
+	script.assets.Configuration.Parent = Vague.SharedWeaponSystem
+	
+	--load packages
     if ReplicatedStorage:FindFirstChild("Packages") then
-        load(Packages, ReplicatedStorage:FindFirstChild("Packages"))
+        load(script.Packages, ReplicatedStorage:FindFirstChild("Packages"))
     else
         script.Packages.Parent = ReplicatedStorage 
     end
 
     if ServerScriptService:FindFirstChild("ServerPackages") then
-        load(Packages, ServerScriptService:FindFirstChild("ServerPackages"))
+        load(script.ServerPackages, ServerScriptService:FindFirstChild("ServerPackages"))
     else
-        script.Packages.Parent = ServerScriptService 
+        script.ServerPackages.Parent = ServerScriptService 
     end
-    
+	
+	--load scripts
     load(script.character, StarterPlayer.StarterCharacterScripts)
     script.shared.SharedWeaponSystem.Parent = ReplicatedStorage
     script.client.ClientWeaponSystem.Parent = StarterPlayer.StarterPlayerScripts
