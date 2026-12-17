@@ -18,6 +18,7 @@ local Packages = ReplicatedStorage.Packages
 local Names = require(SharedFolder.Modules.Names)
 local RemoteAccess = require(SharedFolder.Modules.RemoteAccess)
 local Trove = require(Packages.Trove)
+local ClientState = require(script.Parent.ClientState)
 
 local ORIGIN_THRESHOLD = 0.01 -- studs the camera must move before a new sample is sent
 local DIRECTION_THRESHOLD = 1e-4 -- change in the unit direction (about 0.006 degrees)
@@ -27,9 +28,9 @@ local SEND_INTERVAL = 1 / 60
 
 local InputController = {}
 
--- `controls` holds the InputActions (Shoot, Reload). `guiValues` provides
--- FirstPerson, which decides where the crosshair sits for gamepad aiming.
-function InputController.start(controls: Instance, guiValues: Instance): () -> ()
+-- `controls` holds the InputActions (Shoot, Reload). Whether the camera is in first person
+-- (from ClientState) decides where the crosshair sits for touch and gamepad aiming.
+function InputController.start(controls: Instance): () -> ()
 	local player = Players.LocalPlayer
 	local camera = workspace.CurrentCamera
 
@@ -52,8 +53,8 @@ function InputController.start(controls: Instance, guiValues: Instance): () -> (
 			local location = UserInputService:GetMouseLocation()
 			ray = camera:ViewportPointToRay(location.X, location.Y)
 		else
-			local firstPerson = guiValues:FindFirstChild("FirstPerson")
-			local offset = if firstPerson and firstPerson.Value then Vector2.new(0.5, 0.5) else Vector2.new(0.5, 0.3)
+			local crosshair = if ClientState.get("FirstPerson") then Names.Crosshair.FirstPerson else Names.Crosshair.ThirdPerson
+			local offset = Vector2.new(crosshair.x, crosshair.y)
 			local point = camera.ViewportSize * offset
 			ray = camera:ViewportPointToRay(point.X, point.Y)
 		end

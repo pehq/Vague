@@ -37,6 +37,9 @@
         "ClientWeaponSystem": {
           "$ignoreUnknownInstances": true,
           "$path": "src/client/ClientWeaponSystem"
+        },
+        "VagueUI": {
+          "$path": "src/ui"
         }
       }
     }

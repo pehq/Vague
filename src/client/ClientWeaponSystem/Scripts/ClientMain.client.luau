@@ -23,7 +23,7 @@ local guiValues = ClientWeaponSystem:WaitForChild("GuiValues")
 local controls = ClientWeaponSystem:WaitForChild("Controls")
 
 GuiValuesAdapter.start(guiValues, ClientState)
-InputController.start(controls, guiValues)
+InputController.start(controls)
 
 -- Follow whichever gun the character is holding.
 local characterTrove = Trove.new()

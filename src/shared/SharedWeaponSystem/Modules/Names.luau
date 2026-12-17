@@ -33,6 +33,13 @@ return table.freeze({
 		Equipped = "Equipped",
 	}),
 
+	-- Where the crosshair sits on screen for touch and gamepad players, as a fraction of the
+	-- screen. Shared so that where the UI draws it and where the input code aims never differ.
+	Crosshair = table.freeze({
+		FirstPerson = table.freeze({ x = 0.5, y = 0.5 }),
+		ThirdPerson = table.freeze({ x = 0.5, y = 0.3 }),
+	}),
+
 	-- Shared limits used by both sides.
 	MaxAimOriginDistance = 150, -- studs between a shooter and the camera origin they report
 	AimRange = 1000, -- how far the server looks along the camera ray for what the crosshair is over

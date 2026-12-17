@@ -14,6 +14,7 @@ local MAPPING = {
 	WeaponName = "WeaponName",
 	Description = "Description",
 	Shooting = "Activated",
+	FirstPerson = "FirstPerson",
 }
 
 function GuiValuesAdapter.start(guiValues: Instance, ClientState)

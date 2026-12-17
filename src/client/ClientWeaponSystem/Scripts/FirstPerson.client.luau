@@ -6,27 +6,27 @@ local Players = game:GetService("Players")
 local LocalPlayer = Players.LocalPlayer
 local ClientGunSys = LocalPlayer.PlayerScripts.ClientWeaponSystem
 
-local BoolVal = ClientGunSys.GuiValues.FirstPerson
+local ClientState = require(ClientGunSys.Modules.ClientState)
 
 local function Update()
 	if LocalPlayer.Character == nil then
-		BoolVal.Value = false
+		ClientState.setFirstPerson(false)
 		return
 	end
 	
 	local Head:BasePart = LocalPlayer.Character:FindFirstChild("Head")
 	
 	if not Head then
-		BoolVal.Value = false
+		ClientState.setFirstPerson(false)
 		return
 	end
 	
 	if Head.LocalTransparencyModifier == 1 then
-		BoolVal.Value = true
+		ClientState.setFirstPerson(true)
 		return
 	end
 	
-	BoolVal.Value = false
+	ClientState.setFirstPerson(false)
 	return
 end
 

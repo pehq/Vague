@@ -1,0 +1,75 @@
+-- Tests for the pure UI logic (src/ui/Logic) and the shared crosshair constants.
+-- Run from the repo root:  luau tests/ui.luau
+local Ammo = require("../src/ui/Logic/Ammo")
+local Crosshair = require("../src/ui/Logic/Crosshair")
+local Cursor = require("../src/ui/Logic/Cursor")
+local Device = require("../src/ui/Logic/Device")
+local Names = require("../src/shared/SharedWeaponSystem/Modules/Names")
+
+local passed, failed = 0, 0
+local function test(name: string, fn: () -> ())
+	local ok, err = pcall(fn)
+	if ok then passed += 1 print("  ok   " .. name) else failed += 1 print("  FAIL " .. name .. "\n       " .. tostring(err)) end
+end
+local function eq(a: any, b: any, label: string?)
+	if a ~= b then error(`{label or "value"}: expected {tostring(b)}, got {tostring(a)}`, 2) end
+end
+
+print("Ammo")
+test("text shows ammo over the maximum", function() eq(Ammo.text(12, 30), "12/30") end)
+test("fraction is ammo divided by the maximum", function() eq(Ammo.fraction(15, 30), 0.5) end)
+test("fraction is clamped to 0..1", function()
+	eq(Ammo.fraction(40, 30), 1)
+	eq(Ammo.fraction(-5, 30), 0)
+end)
+test("no maximum yet means an empty bar, not a division by zero", function()
+	eq(Ammo.fraction(0, 0), 0)
+	eq(Ammo.fraction(5, 0), 0)
+	eq(Ammo.isLow(0, 0), false)
+end)
+test("low ammo is a quarter of a magazine or less", function()
+	eq(Ammo.isLow(7, 30), true)
+	eq(Ammo.isLow(0, 30), true)
+	eq(Ammo.isLow(8, 30), false)
+	eq(Ammo.isLow(30, 30), false)
+end)
+
+print("Crosshair")
+test("first person is centred", function()
+	local x, y = Crosshair.position(true, Names.Crosshair)
+	eq(x, 0.5) eq(y, 0.5)
+end)
+test("third person sits higher on the screen", function()
+	local x, y = Crosshair.position(false, Names.Crosshair)
+	eq(x, 0.5) eq(y, 0.3)
+end)
+test("the shared offsets cannot be changed by accident", function()
+	assert(not pcall(function() (Names.Crosshair :: any).FirstPerson = nil end), "Names.Crosshair is frozen")
+	assert(not pcall(function() (Names.Crosshair.ThirdPerson :: any).y = 0 end), "its offsets are frozen")
+end)
+
+print("Device")
+test("touch devices get the on-screen buttons", function()
+	eq(Device.layout(true, false, false).showMobileControls, true)
+	eq(Device.layout(false, true, false).showMobileControls, false)
+end)
+test("a mouse-only player has no drawn crosshair; gamepad and touch players do", function()
+	eq(Device.layout(false, true, false).showStaticCrosshair, false, "mouse only")
+	eq(Device.layout(false, true, true).showStaticCrosshair, true, "mouse and gamepad")
+	eq(Device.layout(false, false, true).showStaticCrosshair, true, "gamepad")
+	eq(Device.layout(true, false, false).showStaticCrosshair, true, "touch")
+end)
+test("sameLayout compares the fields, not the table", function()
+	eq(Device.sameLayout(Device.layout(true, false, false), Device.layout(true, false, false)), true)
+	eq(Device.sameLayout(Device.layout(true, false, false), Device.layout(false, true, false)), false)
+end)
+
+print("Cursor")
+test("no gun means the default cursor", function() eq(Cursor.icon(false, false), "") eq(Cursor.icon(false, true), "") end)
+test("a gun gets the gun cursor, and a waiting cursor while reloading", function()
+	eq(Cursor.icon(true, false), "rbxasset://textures/GunCursor.png")
+	eq(Cursor.icon(true, true), "rbxasset://textures/GunWaitCursor.png")
+end)
+
+print(`\n{passed} passed, {failed} failed`)
+if failed > 0 then error("ui tests failed") end

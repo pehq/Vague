@@ -8,7 +8,6 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local SharedFolder = ReplicatedStorage:WaitForChild("SharedWeaponSystem")
 local Packages = ReplicatedStorage.Packages
 
 local Signal = require(Packages.Signal)
@@ -27,6 +26,7 @@ local values = {
 	WeaponData = "",
 	WeaponName = "",
 	Description = "",
+	FirstPerson = false, -- set by FirstPerson.client.luau
 }
 
 -- Tool attribute -> key in `values`.
@@ -53,6 +53,11 @@ end
 
 function ClientState.get(key: string): any
 	return values[key]
+end
+
+-- Whether the camera is in first person. Only FirstPerson.client.luau calls this.
+function ClientState.setFirstPerson(value: boolean)
+	set("FirstPerson", value)
 end
 
 -- Follow a tool's attributes. Pass nil when the player is not holding a gun.
