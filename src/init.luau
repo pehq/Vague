@@ -22,6 +22,9 @@ local function SetUp()
 	script.assets.ToolStorage.Parent = Vague.SharedWeaponSystem
 	script.assets.Models.Parent = Vague.SharedWeaponSystem
 	script.assets.Configuration.Parent = Vague.SharedWeaponSystem
+    script.assets.GuiValues.Parent = Vague.ClientWeaponSystem
+    script.assets.Controls.Parent = Vague.ClientWeaponSystem
+    
 	
 	--load packages
     if ReplicatedStorage:FindFirstChild("Packages") then
