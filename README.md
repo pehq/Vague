@@ -11,5 +11,5 @@ rojo build build.project.json --output bin/Vague.rbxm
 
 To use within Roblox Studio
 ```lua
-local Vague require(Vague) --Vague is a modulescript
+local Vague = require(Vague) --Vague is a modulescript
 ```
