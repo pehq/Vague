@@ -81,7 +81,8 @@ end
 -- Sends the muzzle flash / tracer VFX for the shots of one step to every client.
 -- Shots that share a vfx kind and group are sent in a single call.
 local function sendVfx(gun, results)
-	local muzzle = Aim.muzzleAttachment(gun.Tool)
+	local muzzles = Aim.muzzleAttachments(gun.Tool)
+	local muzzle = muzzles[gun._muzzleIndex]
 	local remote = RemoteAccess.get(Names.Remotes.VFX)
 
 	local order = {}

@@ -10,17 +10,27 @@ local WeaponTypes = require(ReplicatedStorage.SharedWeaponSystem.Modules.WeaponT
 local Aim = {}
 
 -- The attachment bullets leave from, or nil if the tool has none.
-function Aim.muzzleAttachment(tool: Tool): Attachment?
-	local handle = tool:FindFirstChild("Handle")
-	return handle and handle:FindFirstChildOfClass("Attachment")
+function Aim.muzzleAttachments(tool: Tool): {Attachment?}
+	local Atts = tool:QueryDescendants("Attachment.VagueMuzzle")
+	
+	return Atts
 end
 
 -- World position bullets leave from. Falls back to the Handle's position when
 -- the tool has no attachment.
-function Aim.muzzlePosition(tool: Tool): Vector3?
-	local attachment = Aim.muzzleAttachment(tool)
-	if attachment then
-		return attachment.WorldPosition
+function Aim.muzzlePosition(tool: Tool, index: number): Vector3?
+	local attachment = Aim.muzzleAttachments(tool) --array of attachments
+	
+	if attachment and #attachment ~= 0 then
+		local indexedAttachment = attachment[index]
+		if indexedAttachment then
+			return indexedAttachment.WorldPosition
+		end
+
+		local firstAttachment = attachment[1] --fall back to the first attachment if the index is out of bounds
+		if firstAttachment then
+			return firstAttachment.WorldPosition
+		end
 	end
 
 	local handle = tool:FindFirstChild("Handle")

@@ -51,9 +51,11 @@ function Gun.new(tool: Tool, dataName: string, data)
 	self.AimClientTime = nil :: number?
 
 	self._fire = FireController.new()
-	self._reloadToken = 0
+	self._reloadToken = 0 
 	self._reloadThread = nil :: thread?
 	self._muzzle = nil :: { time: number, position: Vector3 }? -- muzzle position at the previous step
+	self._muzzleIndex = 1 -- which attachment to use for the next shot, 1-based
+	self._muzzleCount = #Aim.muzzleAttachments(self.Tool)
 	self._filter = RaycastParams.new()
 	self._filter.FilterType = Enum.RaycastFilterType.Exclude
 	self._aimFilter = RaycastParams.new()
@@ -202,13 +204,17 @@ function Gun:Step(now: number)
 	local shots, after = FireController.step(before, data, now, if limited then self.Ammo else math.huge)
 	self._fire = after
 
-	local muzzleNow = Aim.muzzlePosition(self.Tool)
+	local muzzleNow = Aim.muzzlePosition(self.Tool, self._muzzleIndex)
 	local previousMuzzle = self._muzzle
 	self._muzzle = if muzzleNow then { time = now, position = muzzleNow } else nil
 
 	if shots > 0 then
 		if limited then
 			self:_setState("Ammo", self.Ammo - shots)
+		end
+
+		if self._muzzleCount > 0 then
+		    self._muzzleIndex = ((self._muzzleIndex - 1 + shots) % self._muzzleCount) + 1
 		end
 
 		-- Each shot is placed at the moment it really happened, which at a high fire
