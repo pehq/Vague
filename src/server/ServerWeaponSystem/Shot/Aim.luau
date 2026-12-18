@@ -19,6 +19,8 @@ end
 -- World position bullets leave from. Falls back to the Handle's position when
 -- the tool has no attachment.
 function Aim.muzzlePosition(tool: Tool, index: number): Vector3?
+	if index == nil then index = 1 end
+
 	local attachment = Aim.muzzleAttachments(tool) --array of attachments
 	
 	if attachment and #attachment ~= 0 then
