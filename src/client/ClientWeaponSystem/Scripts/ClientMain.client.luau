@@ -17,6 +17,7 @@ local ClientWeaponSystem = script.Parent.Parent
 local ClientState = require(ClientWeaponSystem.Modules.ClientState)
 local GuiValuesAdapter = require(ClientWeaponSystem.Modules.GuiValuesAdapter)
 local InputController = require(ClientWeaponSystem.Modules.InputController)
+local ViewmodelController = require(SharedFolder.Modules.ViewmodelController)
 
 local player = Players.LocalPlayer
 local guiValues = ClientWeaponSystem:WaitForChild("GuiValues")
@@ -24,6 +25,29 @@ local controls = ClientWeaponSystem:WaitForChild("Controls")
 
 GuiValuesAdapter.start(guiValues, ClientState)
 InputController.start(controls)
+
+-- Track currently equipped gun and sync the viewmodel with ClientState.
+local currentTool: Tool? = nil
+
+local function syncViewmodel()
+	local shouldShow = ClientState.get("Equipped") and ClientState.get("FirstPerson")
+	if not shouldShow then
+		ViewmodelController.Unequip()
+		return
+	end
+
+	ViewmodelController.Equip(currentTool)
+end
+
+ClientState.Changed:Connect(function(key, value)
+	if key == "Equipped" or key == "FirstPerson" then
+		syncViewmodel()
+	elseif key == "Shooting" and value == true then
+		ViewmodelController.KickRecoil()
+	elseif key == "Reloading" then
+		ViewmodelController.SetReloading(value == true)
+	end
+end)
 
 -- Follow whichever gun the character is holding.
 local characterTrove = Trove.new()
@@ -38,6 +62,7 @@ local function watchCharacter(character: Model)
 	local held: Tool? = nil
 	local function setHeld(tool: Tool?)
 		held = tool
+		currentTool = tool
 		ClientState.bindTool(tool)
 	end
 
@@ -52,7 +77,7 @@ local function watchCharacter(character: Model)
 		end
 	end)
 	characterTrove:Add(function()
-		ClientState.bindTool(nil)
+		setHeld(nil)
 	end)
 
 	for _, child in character:GetChildren() do

@@ -19,4 +19,5 @@ return function(vm: Model, hd: HumanoidDescription)
     --Apply the transferred values
     local Humanoid = vm:FindFirstChildOfClass("Humanoid")
     Humanoid:ApplyDescriptionAsync(newHD)
+    newHD:Destroy()
 end

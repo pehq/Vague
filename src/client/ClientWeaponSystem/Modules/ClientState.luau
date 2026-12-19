@@ -12,6 +12,7 @@ local Packages = ReplicatedStorage.Packages
 
 local Signal = require(Packages.Signal)
 local Trove = require(Packages.Trove)
+local ViewmodelController = require(ReplicatedStorage.SharedWeaponSystem.Modules.ViewmodelController)
 
 local ClientState = {}
 ClientState.Changed = Signal.new()
@@ -71,8 +72,9 @@ function ClientState.bindTool(tool: Tool?)
 		return
 	end
 
+	
 	set("Equipped", true)
-
+	
 	for attribute, key in ATTRIBUTE_TO_KEY do
 		local function update()
 			local value = tool:GetAttribute(attribute)
@@ -80,7 +82,7 @@ function ClientState.bindTool(tool: Tool?)
 				set(key, value)
 			end
 		end
-
+		
 		toolTrove:Connect(tool:GetAttributeChangedSignal(attribute), update)
 		update()
 	end
