@@ -4,6 +4,14 @@ This is a gun engine for Roblox.
 ## Getting Started
 To use this system, it is recommended to build this into an rbxm that unpacks itself once required.
 
+Requirements: git, wally, rojo
+
+To install dependencies
+```bash
+git submodule update --init --recursive
+wally install
+```
+
 To build
 ```bash
 rojo build build.project.json --output bin/Vague.rbxm
