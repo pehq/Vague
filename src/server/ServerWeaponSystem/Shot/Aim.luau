@@ -76,12 +76,13 @@ end
 -- as it was when that shot happened, towards what the shooter's camera ray was
 -- pointing at the same moment, plus up to `spreadDegrees` of random spread.
 -- The client only reports a camera origin and direction; the server decides
--- where the bullet goes.
-function Aim.shot(ctx: WeaponTypes.ShotContext, index: number, spreadDegrees: number): (Vector3, Vector3)
+-- where the bullet goes. The third value is the shooter's own clock when the shot
+-- was fired (nil if unknown), which a hitscan shot carries as `Shot.fireTime`.
+function Aim.shot(ctx: WeaponTypes.ShotContext, index: number, spreadDegrees: number): (Vector3, Vector3, number?)
 	local muzzle = ctx.muzzleAt(index)
 	local cameraOrigin, cameraDirection = ctx.aimAt(index)
 	local target = Aim.convergencePoint(ctx.aimFilter, cameraOrigin, cameraDirection, muzzle)
-	return muzzle, Aim.direction(muzzle, target, spreadDegrees)
+	return muzzle, Aim.direction(muzzle, target, spreadDegrees), ctx.fireTimeAt(index)
 end
 
 -- Unit direction from `origin` to `target`, with up to `spreadDegrees` of random spread.

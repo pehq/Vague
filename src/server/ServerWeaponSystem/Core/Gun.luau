@@ -45,10 +45,9 @@ function Gun.new(tool: Tool, dataName: string, data)
 	self.Shooting = false
 
 	-- Where the shooter has been aiming (camera origin + direction samples), so each
-	-- shot can use the aim at the moment it happened. AimClientTime is the shooter's
-	-- own timestamp of the latest sample, kept for lag compensation.
+	-- shot can use the aim at the moment it happened. Each sample also carries the
+	-- shooter's own clock, which lag compensation uses to rewind the targets.
 	self.AimHistory = AimHistory.new()
-	self.AimClientTime = nil :: number?
 
 	self._fire = FireController.new()
 	self._reloadToken = 0 
@@ -60,6 +59,8 @@ function Gun.new(tool: Tool, dataName: string, data)
 	self._filter.FilterType = Enum.RaycastFilterType.Exclude
 	self._aimFilter = RaycastParams.new()
 	self._aimFilter.FilterType = Enum.RaycastFilterType.Exclude
+	self._hitscanFilter = RaycastParams.new()
+	self._hitscanFilter.FilterType = Enum.RaycastFilterType.Exclude
 
 	-- Everything that must be cleaned up when the gun goes away.
 	self.Trove = Trove.new()
@@ -81,6 +82,17 @@ end
 function Gun:GetFilter(): RaycastParams
 	self._filter.FilterDescendantsInstances = if self.Character then { self.Character } else {}
 	return self._filter
+end
+
+-- Like GetFilter, but it also skips `characters`: the ones whose hits are decided by lag
+-- compensation instead of by the raycast (see Rollback).
+function Gun:GetHitscanFilter(characters: { Instance }): RaycastParams
+	local list = table.clone(characters)
+	if self.Character then
+		table.insert(list, self.Character)
+	end
+	self._hitscanFilter.FilterDescendantsInstances = list
+	return self._hitscanFilter
 end
 
 -- The raycast filter for the aim ray: like GetFilter, and it also skips the
@@ -147,11 +159,10 @@ function Gun:Unequip()
 end
 
 -- Record where the shooter is aiming: the camera's origin and unit direction.
--- `clientTime` is their workspace server time when they aimed, kept for lag
+-- `clientTime` is their workspace server time when they aimed, used for lag
 -- compensation. The sample is stamped with the time it arrived.
 function Gun:SetAim(origin: Vector3, direction: Vector3, clientTime: number?)
-	self.AimHistory:Add(os.clock(), origin, direction)
-	self.AimClientTime = clientTime or self.AimClientTime
+	self.AimHistory:Add(os.clock(), origin, direction, clientTime)
 end
 
 -- Pull (held = true) or release (held = false) the trigger. A pull may carry the
@@ -166,8 +177,7 @@ function Gun:SetTrigger(held: boolean, origin: Vector3?, direction: Vector3?, cl
 
 	if origin and direction then
 		self.AimHistory:Reset()
-		self.AimHistory:Add(now, origin, direction)
-		self.AimClientTime = clientTime or self.AimClientTime
+		self.AimHistory:Add(now, origin, direction, clientTime)
 	end
 
 	if held then

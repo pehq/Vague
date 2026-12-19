@@ -4,6 +4,7 @@
 --
 --   FiringStyle.fire -> Resolve.resolve -> Damage.Apply
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local WeaponTypes = require(ReplicatedStorage.SharedWeaponSystem.Modules.WeaponTypes)
@@ -12,6 +13,7 @@ local Resolve = require(script.Parent.Parent.Shot.Resolve)
 local Damage = require(script.Parent.Damage)
 local FiringStyles = require(script.Parent.FiringStyles)
 local Presentation = require(script.Parent.Presentation)
+local Rollback = require(script.Parent.Rollback)
 
 type ShotContext = WeaponTypes.ShotContext
 type ShotResult = WeaponTypes.ShotResult
@@ -51,18 +53,35 @@ function ShotPipeline.run(gun, times: { number }, now: number, previousMuzzle, m
 		return muzzleNow, straightAhead -- no aim reported yet: shoot straight ahead
 	end
 
+	-- Lag compensation applies to shots fired by players, while it is switched on.
+	local shooter = Players:GetPlayerFromCharacter(owner)
+	local compensated = shooter ~= nil and Rollback.isEnabled()
+	local rollback = nil
+	if shooter and compensated then
+		local root = owner:FindFirstChild("HumanoidRootPart")
+		local muzzleOffset = if root and root:IsA("BasePart") then muzzleNow - root.Position else Vector3.zero
+		rollback = function(origin: Vector3, direction: Vector3, range: number, fireTime: number?)
+			return Rollback.nearestHit(shooter, origin, direction, range, fireTime, muzzleOffset)
+		end
+	end
+
 	local ctx: ShotContext = {
 		data = data,
 		tool = gun.Tool,
 		owner = owner,
+		shooter = shooter,
 		shots = #times,
 		times = times,
 		now = now,
 		muzzleAt = muzzleAt,
 		aimAt = aimAt,
 		filter = gun:GetFilter(),
+		hitscanFilter = if compensated then gun:GetHitscanFilter(Rollback.registeredCharacters()) else gun:GetFilter(),
 		aimFilter = gun:GetAimFilter(),
-		fireTime = gun.AimClientTime,
+		fireTimeAt = function(index: number)
+			return history:ClientTimeAt(times[index])
+		end,
+		rollback = rollback,
 		damage = function(humanoid, part, limb, scale)
 			local perLimb = data.BODY_DAMAGE[limb or Enum.Limb.Unknown]
 			local amount = (perLimb or data.BODY_DAMAGE[Enum.Limb.Unknown]) * scale

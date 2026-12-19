@@ -10,6 +10,8 @@ return table.freeze({
 		Gun = "PekuGun", -- put on every Tool that should behave as a gun
 		Configured = "Configured", -- set by the server once a gun is ready
 		NoDamage = "NoDamage", -- put on a character/humanoid that guns must ignore
+		RollbackTarget = "RollbackTarget", -- put on an NPC character so shots are lag-compensated against it
+											-- (player characters are always registered)
 	}),
 
 	-- Keys are what the code uses, values are the instance names.

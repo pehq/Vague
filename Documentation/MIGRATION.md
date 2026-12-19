@@ -219,3 +219,42 @@ are there for styles that need more.
 to mean "no animations".
 
 Tests: `luau tests/aim.luau` (17), `luau tests/animator.luau` (12), `luau tests/run.luau` (22).
+
+
+---
+
+## Follow-up: lag compensation (RollbackHitbox)
+
+Shots fired by players are now lag compensated against other players (and any NPC tagged `RollbackTarget`).
+
+**How it works**
+
+* `Core/Rollback.luau` owns the library. It registers every player character (and tagged NPCs) when it spawns,
+  unregisters on death or removal, and records a snapshot every Heartbeat. Registering attaches two hitboxes
+  (`HitboxBody`, `HitboxHead`) and turns off `CanQuery` on the character's other parts.
+* `Shot/Resolve.luau` casts each hitscan ray against the world with the registered characters filtered out, then asks
+  `ctx.rollback` for the nearest registered character the ray passes through **as the shooter saw them**. That character
+  counts only if it is at least as near as the world hit, so walls still block shots.
+* Each shot carries the shooter's own clock (`Shot.fireTime`). `AimHistory` stores the client timestamp with every aim
+  sample, so every shot of a high-fire-rate step is rewound by its own time, not the step's.
+* Not rewound: ricochet segments (they start far from the shooter and cannot be validated), projectile styles (they travel
+  in real time) and NPC shooters. They test current positions, where a hit on a hitbox part counts as head or torso.
+
+**Decisions made**
+
+* *Per-limb damage vs rollback:* a lag-compensated player has two zones, so a hit is `BODY_DAMAGE[Head]` or
+  `BODY_DAMAGE[Torso]`. Everything that is not registered keeps full per-limb damage.
+* A hit on a character ends the shot (no ricochet off a rewound hitbox, which has no surface normal).
+* Sphere-cast weapons lose their radius against registered characters; the library's own forgiveness covers it.
+* The aim point (what the crosshair is over) is still found at current positions. It only picks the bullet's direction,
+  and the lag-compensated test then decides the hit.
+
+**Safety fix:** `Resolve.luau` no longer requires RollbackHitbox at load time. If the submodule is not checked out,
+`Rollback.start()` logs `RollbackHitbox is not available, so lag compensation is OFF` and the gun system keeps working.
+(Previously a missing submodule would have stopped the whole weapon system at startup.)
+
+**Testing:** the Cmdr command `rollback true|false` switches lag compensation for A/B comparison. See
+`TEST_GUNS.md`. Automated: `luau tests/rollback.luau` (19 tests).
+
+**Known limits:** the library clamps rewinds to 0.5 seconds, so players above roughly 400 ms ping are only partly
+compensated. Anything else that raycasts at players now sees the two hitboxes instead of their limbs.

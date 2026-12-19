@@ -2,16 +2,17 @@
 -- Turns a Shot into what it hit: casts the ray (following ricochets) and works
 -- out which humanoid and body part were struck.
 --
--- This is the single place a lag-compensation module such as RollbackHitbox
--- would plug in: replace `Cast.cast` for a segment with a validated hit.
+-- Lag compensation happens here. For a shot fired by a player, the ray is cast against the
+-- world (and any character that is not lag compensated) in the normal way, and ctx.rollback
+-- tests it against the registered characters as they were when the shooter fired. A character
+-- found that way counts only if it is nearer than the world hit, so walls still block shots.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local ServerScriptService = game:GetService("ServerScriptService")
 
 local WeaponTypes = require(ReplicatedStorage.SharedWeaponSystem.Modules.WeaponTypes)
 local SpreadDir = require(ReplicatedStorage.SharedWeaponSystem.Utils.SpreadDir)
 local Cast = require(script.Parent.Cast)
-local RollbackHitbox = require(ServerScriptService.ServerPackages.RollbackHitbox)
+local RollbackMath = require(script.Parent.RollbackMath)
 
 type Shot = WeaponTypes.Shot
 type ShotContext = WeaponTypes.ShotContext
@@ -19,6 +20,13 @@ type ShotResult = WeaponTypes.ShotResult
 type HitInfo = WeaponTypes.HitInfo
 
 local Resolve = {}
+
+-- The two hitbox parts that RollbackHitbox puts on a character. A hit on one of them is a head
+-- or a torso hit (their limb is not otherwise known).
+local HITBOX_LIMBS: { [string]: Enum.Limb } = {
+	HitboxHead = Enum.Limb.Head,
+	HitboxBody = Enum.Limb.Torso,
+}
 
 -- Humanoid and limb belonging to a struck part, or nil if it is not part of a
 -- humanoid's character. Accessories count as part of the character.
@@ -33,7 +41,7 @@ function Resolve.humanoidFromPart(part: BasePart): (Humanoid?, Enum.Limb?)
 		return nil, nil
 	end
 
-	return humanoid, humanoid:GetLimb(part)
+	return humanoid, HITBOX_LIMBS[part.Name] or humanoid:GetLimb(part)
 end
 
 function Resolve.resolve(ctx: ShotContext, shot: Shot): ShotResult
@@ -44,12 +52,36 @@ function Resolve.resolve(ctx: ShotContext, shot: Shot): ShotResult
 	local direction = shot.direction
 	local segments = shot.segments or 1
 
+	local rollback = ctx.rollback
+
 	for segment = 1, segments do
 		if segment > 1 and shot.segmentSpread then
 			direction = SpreadDir(direction, shot.segmentSpread)
 		end
 
-		local result, endpoint = Cast.cast(ctx.data.RAYCAST_TYPE, origin, direction, shot.range, ctx.filter, shot.radius)
+		-- Only the first segment can be lag compensated: a ricochet starts far from the shooter,
+		-- which the rollback check would reject, so it tests current positions instead.
+		local compensated = segment == 1 and rollback ~= nil
+		local filter = if compensated then ctx.hitscanFilter else ctx.filter
+
+		local result, endpoint = Cast.cast(ctx.data.RAYCAST_TYPE, origin, direction, shot.range, filter, shot.radius)
+		local worldDistance = if result then (result.Position - origin).Magnitude else shot.range
+
+		if segment == 1 and rollback then
+			local found = rollback(origin, direction, worldDistance, shot.fireTime)
+			if found and RollbackMath.characterFirst(found.distance, worldDistance) then
+				local position = origin + direction * found.distance
+				table.insert(path, position)
+				table.insert(hits, {
+					humanoid = found.humanoid,
+					part = found.part,
+					limb = if found.isHead then Enum.Limb.Head else Enum.Limb.Torso,
+					position = position,
+				})
+				break -- the shot ends in the character: a rewound hitbox has no surface to ricochet off
+			end
+		end
+
 		table.insert(path, endpoint)
 
 		if not result then

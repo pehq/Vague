@@ -18,7 +18,7 @@
 -- injectable constructor, so it is testable outside Roblox (tests/aim.luau).
 
 export type Vec = { X: number, Y: number, Z: number }
-export type Sample = { time: number, origin: Vec, direction: Vec }
+export type Sample = { time: number, origin: Vec, direction: Vec, clientTime: number? }
 
 local MAX_SAMPLES = 4
 local MAX_EXTRAPOLATION = 0.08 -- seconds past the newest sample that motion is continued
@@ -64,8 +64,9 @@ function AimHistory:_blend(a: Sample, b: Sample, f: number): (Vec, Vec)
 	return origin, direction
 end
 
--- Records an aim sample taken at `time` (use the time it arrived).
-function AimHistory:Add(time: number, origin: Vec, direction: Vec)
+-- Records an aim sample taken at `time` (use the time it arrived). `clientTime` is the
+-- shooter's own clock (workspace server time) when they aimed, used for lag compensation.
+function AimHistory:Add(time: number, origin: Vec, direction: Vec, clientTime: number?)
 	local samples = self._samples
 	local unit = self:_unit(direction.X, direction.Y, direction.Z, direction)
 
@@ -74,10 +75,11 @@ function AimHistory:Add(time: number, origin: Vec, direction: Vec)
 		-- Same moment (or a clock hiccup): keep the order, take the newer data.
 		newest.origin = origin
 		newest.direction = unit
+		newest.clientTime = clientTime or newest.clientTime
 		return
 	end
 
-	table.insert(samples, { time = time, origin = origin, direction = unit })
+	table.insert(samples, { time = time, origin = origin, direction = unit, clientTime = clientTime })
 	while #samples > MAX_SAMPLES do
 		table.remove(samples, 1)
 	end
@@ -86,6 +88,27 @@ end
 -- Forget everything, e.g. when the trigger is pulled and the aim is re-synced.
 function AimHistory:Reset()
 	table.clear(self._samples)
+end
+
+-- The shooter's own clock at server time `time`: taken from the newest sample at or
+-- before it and advanced by the time since. Both clocks tick at the same rate, so this
+-- also covers shots that happened after the newest sample arrived. Nil if no sample
+-- carried a client time.
+function AimHistory:ClientTimeAt(time: number): number?
+	local samples = self._samples
+	local chosen = samples[1]
+	for i = 1, #samples do
+		if samples[i].time <= time then
+			chosen = samples[i]
+		else
+			break
+		end
+	end
+
+	if not chosen or chosen.clientTime == nil then
+		return nil
+	end
+	return chosen.clientTime + (time - chosen.time)
 end
 
 function AimHistory:IsEmpty(): boolean

@@ -83,6 +83,28 @@ Also try a Tool with the `PekuGun` tag and no `WeaponData` attribute (expect a w
 * **Stop firing:** the shooting animation stops on the other client soon after you stop (a single semi-auto shot still plays out fully).
 * **Reload, then unequip mid-reload:** the reload animation stops.
 
+## Lag compensation (needs two players and simulated latency)
+
+Without latency there is nothing to compensate, so this cannot be seen on one machine. Use **Test > Clients and Servers**
+with 2 players and add network lag (Studio Settings > Network > Incoming Replication Lag, about 0.2 to 0.3 seconds;
+the setting's name can differ between Studio versions). Use `TestPrecise` (hitscan) for the shooter, and have the other
+player strafe left and right at a steady speed.
+
+1. **Off:** run `rollback false` in the Cmdr console. Aim at the strafing player's torso and fire. Shots land behind
+   them, where they were a moment later.
+2. **On:** run `rollback true` and repeat. Shots that were on target on your screen now hit.
+3. **Walls still block:** stand the target behind a wall and shoot at where you see them. They must not be hit.
+4. **Zones:** a hit on a lag-compensated *player* is either a head hit (head damage) or a torso hit. Arms and legs
+   count as torso. Use `TestLimbDamage` on another player: head -50, anything else -25. Unregistered targets keep their
+   per-limb damage, so `Dummy_Tough` still shows head -50, torso -25, arm -10, leg -5.
+5. **NPCs:** tag a dummy `RollbackTarget` to lag-compensate it too. It then behaves like a player (head or torso only).
+6. **Projectiles are not rewound.** `TestSwiftCast` and `TestProjectilePlus` hit current positions (a projectile
+   travels in real time), with the same head and torso mapping for registered players.
+7. **No errors in Output**, and a message `RollbackHitbox is not available` only if the submodule is missing.
+
+Registering a character switches off `CanQuery` on all its parts except two hitboxes, so any other script that raycasts at
+players now hits `HitboxBody` and `HitboxHead`. To see the hitboxes, set `DEBUG` in `lib/RollbackHitbox/src/Config.luau`.
+
 ## Aim protocol
 
 The client sends its camera ray (a start position and a unit direction) and never an end point. The server works out
@@ -94,4 +116,5 @@ where the crosshair is pointing and where each bullet goes. To check it, fire wh
 * `luau tests/run.luau` — `FireController` and `DamageRules` (22 tests).
 * `luau tests/animator.luau` — animations are stopped, not just destroyed; `""` means none (12 tests).
 * `luau tests/aim.luau` — `AimHistory` and `FireController.shotTimes`, including a model of the high fire rate problem (17 tests).
+* `luau tests/rollback.luau` — the broad-phase maths, hit ordering and the shooter-clock tracking (19 tests).
 * Every weapon in `WeaponData/` was run through `validateWeaponData`: all pass except `TestInvalid`, which fails with the messages above.

@@ -12,10 +12,11 @@ local Default: WeaponTypes.FiringStyle = {
 		local data = ctx.data
 
 		for index = 1, ctx.shots do
-			local origin, direction = Aim.shot(ctx, index, data.SPREAD)
+			local origin, direction, fireTime = Aim.shot(ctx, index, data.SPREAD)
 			table.insert(shots, {
 				origin = origin,
 				direction = direction,
+				fireTime = fireTime,
 				range = data.RANGE,
 				damageScale = 1,
 				radius = data.SPHERE_RAY_RADIUS,

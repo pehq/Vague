@@ -61,6 +61,7 @@ export type Shot = {
 	segmentSpread: number?, -- degrees of spread added to every ricochet segment
 	vfx: string, -- "Pewpews" | "ShotgunFire" | "MultiBeam"
 	group: number?, -- shots with the same vfx and group share one VFX call
+	fireTime: number?, -- the shooter's own clock (workspace server time) when this shot was fired
 }
 
 export type HitInfo = {
@@ -68,6 +69,14 @@ export type HitInfo = {
 	part: BasePart,
 	limb: Enum.Limb,
 	position: Vector3,
+}
+
+-- A character found by the lag-compensated test.
+export type RollbackHit = {
+	humanoid: Humanoid,
+	part: BasePart, -- the head or body hitbox
+	isHead: boolean,
+	distance: number, -- studs along the ray
 }
 
 export type ShotResult = {
@@ -81,6 +90,7 @@ export type ShotContext = {
 	data: WeaponData,
 	tool: Tool,
 	owner: Model, -- the character holding the gun
+	shooter: Player?, -- the player holding it, nil for an NPC
 	shots: number, -- how many shots are owed this step
 	times: { number }, -- when each of those shots happened (os.clock time), oldest first
 	now: number, -- the time of this step; every entry of `times` is at or before it
@@ -89,9 +99,14 @@ export type ShotContext = {
 	-- single position per step: at high fire rates several shots land in one step.
 	muzzleAt: (index: number) -> Vector3,
 	aimAt: (index: number) -> (Vector3, Vector3),
-	filter: RaycastParams, -- what bullets can hit (everything except the shooter)
+	filter: RaycastParams, -- everything except the shooter, at its current position
+	hitscanFilter: RaycastParams, -- like filter, but also skips the characters that `rollback` handles
 	aimFilter: RaycastParams, -- what the aim ray can hit (also skips the shared RayFilter list)
-	fireTime: number?, -- client timestamp of the latest aim, for lag compensation
+	fireTimeAt: (index: number) -> number?, -- the shooter's clock when shot `index` was fired
+	-- Lag-compensated test against registered characters, or nil when lag compensation is
+	-- off or the shooter is not a player. Returns the nearest character the ray passes
+	-- through at the position the shooter saw them, within `range`.
+	rollback: ((origin: Vector3, direction: Vector3, range: number, fireTime: number?) -> RollbackHit?)?,
 	-- Escape hatches for styles that resolve their own hits (projectiles):
 	damage: (humanoid: Humanoid, part: BasePart?, limb: Enum.Limb?, scale: number) -> (),
 	vfx: (name: string, ...any) -> (), -- sends a VFX call to every client
