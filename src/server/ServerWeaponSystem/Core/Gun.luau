@@ -201,7 +201,7 @@ function Gun:Cancel()
 end
 
 -- Called every frame while the gun is firing (see GunService).
-function Gun:Step(now: number)
+function Gun:Step(dt: number, now: number)
 	if not self.Character then
 		return
 	end

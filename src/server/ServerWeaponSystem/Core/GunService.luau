@@ -205,14 +205,14 @@ function GunService.start()
 	end)
 
 	-- Only guns that are actually firing are visited each frame.
-	RunService.Heartbeat:Connect(function()
+	RunService.Heartbeat:Connect(function(dt)
 		if next(firing) == nil then
 			return
 		end
 
 		local now = os.clock()
 		for gun in firing do
-			local ok, err = pcall(gun.Step, gun, now)
+			local ok, err = pcall(gun.Step, gun, dt, now)
 			if not ok then
 				warn(`[Vague] {gun.Tool:GetFullName()} errored while firing and was stopped: {err}`)
 				gun:Cancel()
