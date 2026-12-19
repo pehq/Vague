@@ -27,6 +27,8 @@ local DEFAULTS = {
 	-- Always all three entries, always strings: "" means no animation.
 	--TODO: Animations are terrible right now, need to hire an animator for gun animations later.
 	ANIMATIONS = { Idle = "", Reload = "", Shoot = "" },
+	FIRST_PERSON_ANIMATIONS = {}, --Animations for the Viewmodel
+	THIRD_PERSON_ANIMATIONS = {}, --Animations for the Roblox character, replicated on server.
 	-- ANIMATIONS = {
 	-- 	Idle = "rbxassetid://139910156929242",
 	-- 	Reload = "rbxassetid://111849297455299",
