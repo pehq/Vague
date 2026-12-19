@@ -4,9 +4,9 @@ local Base = require(script.Parent.Parent.Utils.TestWeaponBase)
 return Base.new({
 	NAME = "Test: High Fire Rate",
 	FIRETYPE = "Auto",
-	FIRERATE = 6000,
-	SPREAD = 1,
-	BULLETS = 600,
-	MAX_BULLETS = 600,
+	FIRERATE = 8*60*60*60, --Shots per frame * frames * seconds * minutes
+	SPREAD = 3,
+	BULLETS = 100000000*60,
+	MAX_BULLETS = 100000000*60,
 	BODY_DAMAGE = Base.flatDamage(2),
 })
