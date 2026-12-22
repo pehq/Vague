@@ -20,7 +20,7 @@ local SharedFolder = ReplicatedStorage:WaitForChild("SharedWeaponSystem")
 local Packages = ReplicatedStorage.Packages
 
 local SwiftCast = require(Packages.SwiftCast)
-local WeaponTypes = require(SharedFolder.Modules.WeaponTypes)
+local WeaponTypes = require(SharedFolder.Scripts.WeaponTypes)
 local Aim = require(script.Parent.Parent.Shot.Aim)
 local Resolve = require(script.Parent.Parent.Shot.Resolve)
 

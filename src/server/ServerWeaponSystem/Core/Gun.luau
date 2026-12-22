@@ -26,7 +26,7 @@ local AimHistory = require(script.Parent.AimHistory)
 local FireController = require(script.Parent.FireController)
 local ShotPipeline = require(script.Parent.ShotPipeline)
 local Aim = require(script.Parent.Parent.Shot.Aim)
-local ignoredByGuns = require(SharedFolder.Modules.RayFilter)
+local ignoredByGuns = require(SharedFolder.Scripts.RayFilter)
 
 local Gun = {}
 Gun.__index = Gun

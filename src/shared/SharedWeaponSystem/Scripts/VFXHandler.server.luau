@@ -1,7 +1,7 @@
 local SharedFolder = script.Parent.Parent
 
-local Names = require(SharedFolder.Modules.Names)
-local RemoteAccess = require(SharedFolder.Modules.RemoteAccess)
+local Names = require(SharedFolder.Scripts.Names)
+local RemoteAccess = require(SharedFolder.Scripts.RemoteAccess)
 
 local UnreliableVFX = RemoteAccess.get(Names.Remotes.VFX)
 

@@ -5,8 +5,6 @@ local Debris = game:GetService("Debris")
 local SharedGunSys = ReplicatedStorage.SharedWeaponSystem
 local ModelsVfx = SharedGunSys.Models.VFX
 
-
-
 return function(att:Attachment, Tars, lifetime)
 	--local instances = {}
 	

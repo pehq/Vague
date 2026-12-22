@@ -7,7 +7,8 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
-local WeaponTypes = require(ReplicatedStorage.SharedWeaponSystem.Modules.WeaponTypes)
+local SharedGunSys = ReplicatedStorage.SharedWeaponSystem
+local WeaponTypes = require(SharedGunSys.Scripts.WeaponTypes)
 
 local FiringStyles = {}
 

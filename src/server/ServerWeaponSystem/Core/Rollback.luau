@@ -23,8 +23,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local ServerScriptService = game:GetService("ServerScriptService")
 
-local Names = require(ReplicatedStorage.SharedWeaponSystem.Modules.Names)
-local WeaponTypes = require(ReplicatedStorage.SharedWeaponSystem.Modules.WeaponTypes)
+local Names = require(ReplicatedStorage.SharedWeaponSystem.Scripts.Names)
+local WeaponTypes = require(ReplicatedStorage.SharedWeaponSystem.Scripts.WeaponTypes)
 local RollbackMath = require(script.Parent.Parent.Shot.RollbackMath)
 
 -- How far from a shot's ray a character's CURRENT position may be and still be tested: how far a

@@ -2,11 +2,12 @@
 
 local RunService = game:GetService("RunService")
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local LocalPlayer = Players.LocalPlayer
-local ClientGunSys = LocalPlayer.PlayerScripts.ClientWeaponSystem
+local SharedGunSys = ReplicatedStorage.SharedWeaponSystem
 
-local ClientState = require(ClientGunSys.Modules.ClientState)
+local ClientState = require(SharedGunSys.Scripts.ClientState)
 
 local function Update()
 	if LocalPlayer.Character == nil then

@@ -12,7 +12,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local SharedFolder = ReplicatedStorage:WaitForChild("SharedWeaponSystem")
-local Names = require(SharedFolder.Modules.Names)
+local Names = require(SharedFolder.Scripts.Names)
 local WeaponCache = require(SharedFolder.Scripts.WeaponDataCache)
 local validateWeaponData = require(SharedFolder.Utils.validateWeaponData)
 local Gun = require(script.Parent.Gun)

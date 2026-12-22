@@ -15,8 +15,8 @@ local UserInputService = game:GetService("UserInputService")
 local SharedFolder = ReplicatedStorage:WaitForChild("SharedWeaponSystem")
 local Packages = ReplicatedStorage.Packages
 
-local Names = require(SharedFolder.Modules.Names)
-local RemoteAccess = require(SharedFolder.Modules.RemoteAccess)
+local Names = require(SharedFolder.Scripts.Names)
+local RemoteAccess = require(SharedFolder.Scripts.RemoteAccess)
 local Trove = require(Packages.Trove)
 local ClientState = require(script.Parent.ClientState)
 

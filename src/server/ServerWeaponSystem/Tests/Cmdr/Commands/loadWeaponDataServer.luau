@@ -5,7 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local shared = ReplicatedStorage.SharedWeaponSystem
 local ToolStorage = shared.ToolStorage
 
-local configs = require(shared.Modules.Names)
+local configs = require(shared.Scripts.Names)
 
 function DebugToolPlrSetup(plr:Player) 
     for _, v in ipairs(shared.WeaponData:GetChildren()) do

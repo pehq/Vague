@@ -1,17 +1,10 @@
-local TweenService = game:GetService("TweenService") --too reliable
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Debris = game:GetService("Debris")
-
-local SharedGunSys = ReplicatedStorage.SharedWeaponSystem
-local ModelsVfx = SharedGunSys.Models.VFX
-
 --This VFX visualized:
 -- *: attachment
 -- =: beam
 -- start -->  *========*====*======*=========*=*======* <-- end
 -- Hence "Multi"-Beam
 
-return function(positions:Vector3, lifetime)
+return function(positions:{Vector3}, lifetime)
 	local atts = {}
 	local beams = {}
 	for i, v:Vector3 in ipairs(positions) do

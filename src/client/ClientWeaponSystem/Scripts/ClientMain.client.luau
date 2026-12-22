@@ -9,14 +9,14 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SharedFolder = ReplicatedStorage:WaitForChild("SharedWeaponSystem")
 local Packages = ReplicatedStorage.Packages
 
-local Names = require(SharedFolder.Modules.Names)
-local RemoteAccess = require(SharedFolder.Modules.RemoteAccess)
+local Names = require(SharedFolder.Scripts.Names)
+local RemoteAccess = require(SharedFolder.Scripts.RemoteAccess)
 local Trove = require(Packages.Trove)
 
 local ClientWeaponSystem = script.Parent.Parent
-local ClientState = require(ClientWeaponSystem.Modules.ClientState)
-local GuiValuesAdapter = require(ClientWeaponSystem.Modules.GuiValuesAdapter)
-local InputController = require(ClientWeaponSystem.Modules.InputController)
+local ClientState = require(SharedFolder.Scripts.ClientState)
+local GuiValuesAdapter = require(SharedFolder.Scripts.GuiValuesAdapter)
+local InputController = require(SharedFolder.Scripts.InputController)
 
 local player = Players.LocalPlayer
 local guiValues = ClientWeaponSystem:WaitForChild("GuiValues")
