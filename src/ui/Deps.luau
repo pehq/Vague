@@ -14,8 +14,8 @@ return {
 	ReactRoblox = require(Packages:WaitForChild("ReactRoblox")),
 
 	-- What the UI shows: the state of the gun the player is holding, with change signals.
-	ClientState = require(ClientWeaponSystem:WaitForChild("Modules"):WaitForChild("ClientState")),
-	Names = require(Shared:WaitForChild("Modules"):WaitForChild("Names")),
+	ClientState = require(Shared:WaitForChild("Scripts"):WaitForChild("ClientState")),
+	Names = require(Shared:WaitForChild("Scripts"):WaitForChild("Names")),
 
 	-- The InputActions (Shoot, Reload) that the on-screen touch buttons are bound to.
 	controls = ClientWeaponSystem:WaitForChild("Controls"),
