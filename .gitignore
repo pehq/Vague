@@ -23,3 +23,6 @@ sourcemap.json
 /tmp
 
 *.exe
+
+# moonwave documentation build
+/build
