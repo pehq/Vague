@@ -11,7 +11,8 @@ return function(att:Attachment, Tars, lifetime)
 	for i, v in ipairs(Tars) do
 		local Beam = ModelsVfx.PewpewBeam:Clone()
 		Beam.CFrame = CFrame.lookAt(att.WorldPosition, v)
-		
+		Beam.CanTouch = false
+		Beam.CanQuery = false
 		Beam.Parent = workspace.Terrain
 		--table.insert(instances, Beam)
 		
