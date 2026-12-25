@@ -10,7 +10,6 @@ local MAX_QUEUE_SIZE = 1000
 local droppedEvents = 0
 
 function Telemetry.Log(eventType: string, data: {})
-    print(data)
 	-- Prevent unlimited memory growth.
 	if #queue >= MAX_QUEUE_SIZE then
 		-- Discard the oldest event to make room.

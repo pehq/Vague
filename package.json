@@ -1,0 +1,9 @@
+{
+  "dependencies": {
+    "@docusaurus/core": "^3.7.0",
+    "@docusaurus/preset-classic": "^3.7.0"
+  },
+  "allowScripts": {
+    "core-js@3.52.0": true
+  }
+}
