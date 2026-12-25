@@ -4,38 +4,20 @@
 @class NpcGuns
 Server API for equipping and controlling weapons on NPC characters.
 ]=]
--- Server API that lets non-player characters use guns. It holds no AI: your NPC
--- system decides who to shoot and when, and calls these functions.
+-- Lets non-player characters use guns. It holds no AI: your NPC system decides
+-- who to shoot and when. Make one object per NPC.
 --
---   local NpcGuns = require(ServerScriptService.ServerWeaponSystem.NpcGuns)
---
---   NpcGuns.equip(npc, gunTool)      -- the gun is ready a moment later
---   NpcGuns.fire(npc, position)      -- pull the trigger, aiming at a world position
---   NpcGuns.aim(npc, position)       -- keep tracking while the trigger is held
---   NpcGuns.stop(npc)                -- release the trigger
---   NpcGuns.reload(npc)              -- NPCs never reload on their own
---   NpcGuns.get(npc)                 -- the Gun: Ammo, Reloading, signals (read only)
---
--- `npc` is a Model in workspace with a Humanoid. `gunTool` is a Tool set up like a
--- player's gun (the gun tag and the WeaponData attribute).
+--   local NpcGuns = require(ServerScriptService.ServerWeaponSystem.Core.NpcGuns)
+--   local shooter = NpcGuns.new(npc)
+--   shooter:Equip(gunTool)
+--   shooter:Fire(targetPosition)
 
 local Players = game:GetService("Players")
 
-local GunService = require(script.Parent.Core.GunService)
+local GunService = require(script.Parent.GunService)
 
 local NpcGuns = {}
-
--- When each Semi or Burst gun may next be pulled. A player is limited by their
--- finger and the remote rate limit; an AI calling fire() every frame is not.
-local nextPull = setmetatable({}, { __mode = "k" })
-
-local function livingHumanoid(npc: Model): Humanoid?
-	local humanoid = npc:FindFirstChildOfClass("Humanoid")
-	if humanoid and humanoid.Health > 0 and not Players:GetPlayerFromCharacter(npc) then
-		return humanoid
-	end
-	return nil
-end
+NpcGuns.__index = NpcGuns
 
 -- The camera ray a player would report: from the NPC's head towards the target.
 local function aimRay(npc: Model, target: Vector3): (Vector3?, Vector3?)
@@ -52,43 +34,57 @@ local function aimRay(npc: Model, target: Vector3): (Vector3?, Vector3?)
 	return head.Position, offset / length
 end
 
--- The gun the NPC is holding, or nil (none, or not set up yet).
 --[=[
-Returns the gun currently associated with an NPC, or `nil` when it has none.
-@param npc any -- NPC character Model controlled by the server AI.
+Creates the gun controls for one NPC.
+@param character Model -- A non-player Model with a Humanoid.
 ]=]
-function NpcGuns.get(npc: Model): any?
-	return GunService.getEquippedByCharacter(npc)
+function NpcGuns.new(character: Model)
+	assert(character:FindFirstChildOfClass("Humanoid"), "NpcGuns.new: the NPC needs a Humanoid")
+	assert(not Players:GetPlayerFromCharacter(character), "NpcGuns.new: players cannot be NPCs")
+
+	local self = setmetatable({}, NpcGuns)
+	self.Character = character
+	-- When each Semi or Burst gun may next be pulled, so an AI calling Fire every
+	-- frame cannot shoot faster than FIRERATE.
+	self._nextPull = setmetatable({}, { __mode = "k" })
+	return self
 end
 
--- Puts `tool` in the NPC's hands. Returns false if the NPC cannot hold it.
+function NpcGuns:_isAlive(): boolean
+	local humanoid = self.Character and self.Character:FindFirstChildOfClass("Humanoid")
+	return humanoid ~= nil and humanoid.Health > 0
+end
+
 --[=[
-Equips a configured weapon Tool on an NPC and associates it with the server weapon system.
-@param npc any -- NPC character Model controlled by the server AI.
-@param tool any -- Weapon Tool containing the muzzle attachments.
+Returns the Gun the NPC is holding, or nil (none, or not set up yet).
 ]=]
-function NpcGuns.equip(npc: Model, tool: Tool): boolean
-	local humanoid = livingHumanoid(npc)
-	if not humanoid then
+function NpcGuns:GetGun(): any?
+	return self.Character and GunService.getEquippedByCharacter(self.Character)
+end
+
+--[=[
+Puts a gun Tool in the NPC's hands. The Gun is ready a moment later.
+@param tool Tool -- Tool with the gun tag and WeaponData attribute.
+]=]
+function NpcGuns:Equip(tool: Tool): boolean
+	if not self:_isAlive() then
 		return false
 	end
-	humanoid:EquipTool(tool)
+	self.Character:FindFirstChildOfClass("Humanoid"):EquipTool(tool)
 	return true
 end
 
--- Updates where the NPC is aiming. Returns false if it has no usable gun.
 --[=[
-Updates the NPC's aim toward a world-space target position.
-@param npc any -- NPC character Model controlled by the server AI.
-@param target any -- World-space position the NPC should aim toward.
+Updates where the NPC is aiming. Returns false if it has no usable gun.
+@param target Vector3 -- World position to aim at.
 ]=]
-function NpcGuns.aim(npc: Model, target: Vector3): boolean
-	local gun = NpcGuns.get(npc)
-	if not gun or not livingHumanoid(npc) then
+function NpcGuns:Aim(target: Vector3): boolean
+	local gun = self:GetGun()
+	if not gun or not self:_isAlive() then
 		return false
 	end
 
-	local origin, direction = aimRay(npc, target)
+	local origin, direction = aimRay(self.Character, target)
 	if not origin then
 		return false
 	end
@@ -96,16 +92,14 @@ function NpcGuns.aim(npc: Model, target: Vector3): boolean
 	return true
 end
 
--- Pulls the trigger. An Auto gun keeps firing until stop(), an empty magazine or
--- death. Semi and Burst guns fire once per call. Returns true if the gun is firing.
 --[=[
-Starts firing toward a world-space target position. The NPC must already have a gun equipped.
-@param npc any -- NPC character Model controlled by the server AI.
-@param target any -- World-space position the NPC should aim toward.
+Pulls the trigger. Auto guns fire until Stop, an empty magazine or death. Semi and
+Burst guns fire once per call. Returns true if the gun is firing.
+@param target Vector3 -- World position to aim at.
 ]=]
-function NpcGuns.fire(npc: Model, target: Vector3): boolean
-	local gun = NpcGuns.get(npc)
-	if not gun or not livingHumanoid(npc) then
+function NpcGuns:Fire(target: Vector3): boolean
+	local gun = self:GetGun()
+	if not gun or not self:_isAlive() then
 		return false
 	end
 
@@ -114,7 +108,7 @@ function NpcGuns.fire(npc: Model, target: Vector3): boolean
 		return false
 	end
 
-	local origin, direction = aimRay(npc, target)
+	local origin, direction = aimRay(self.Character, target)
 	if not origin then
 		return false
 	end
@@ -125,7 +119,7 @@ function NpcGuns.fire(npc: Model, target: Vector3): boolean
 	end
 
 	local now = os.clock()
-	if data.FIRETYPE ~= "Auto" and now < (nextPull[gun] or 0) then
+	if data.FIRETYPE ~= "Auto" and now < (self._nextPull[gun] or 0) then
 		return false
 	end
 
@@ -133,32 +127,40 @@ function NpcGuns.fire(npc: Model, target: Vector3): boolean
 
 	if gun.Shooting and data.FIRETYPE ~= "Auto" then
 		local shots = if data.FIRETYPE == "Burst" then (data.BURST_SHOTS or 3) else 1
-		nextPull[gun] = now + shots * 60 / data.FIRERATE
+		self._nextPull[gun] = now + shots * 60 / data.FIRERATE
 	end
 	return gun.Shooting
 end
 
--- Releases the trigger. A burst that has started still finishes.
 --[=[
-Releases the NPC's trigger and stops continuous firing.
-@param npc any -- NPC character Model controlled by the server AI.
+Releases the trigger. A burst that has started still finishes.
 ]=]
-function NpcGuns.stop(npc: Model)
-	local gun = NpcGuns.get(npc)
+function NpcGuns:Stop()
+	local gun = self:GetGun()
 	if gun then
 		gun:SetTrigger(false)
 	end
 end
 
 --[=[
-Requests a reload for the NPC's currently equipped gun.
-@param npc any -- NPC character Model controlled by the server AI.
+Reloads the held gun. NPCs never reload on their own.
 ]=]
-function NpcGuns.reload(npc: Model)
-	local gun = NpcGuns.get(npc)
-	if gun and livingHumanoid(npc) then
+function NpcGuns:Reload()
+	local gun = self:GetGun()
+	if gun and self:_isAlive() then
 		gun:Reload()
 	end
+end
+
+--[=[
+Stops firing at once and detaches this object from the NPC.
+]=]
+function NpcGuns:Destroy()
+	local gun = self:GetGun()
+	if gun then
+		gun:Cancel()
+	end
+	self.Character = nil
 end
 
 return NpcGuns

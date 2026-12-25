@@ -107,10 +107,9 @@ function Damage.Apply(request: DamageRequest): boolean
 
 	local healthBefore = victim.Health
 	victim:TakeDamage(request.amount)
-	local plr = Players:GetPlayerFromCharacter(request.attacker)
-	if plr then
+	if attackerPlayer then
 		UntagHumanoid(victim)
-		TagHumanoid(victim, plr)
+		TagHumanoid(victim, attackerPlayer)
 	end
 
 	Damage.Hit:Fire(request.attacker, victim, request.amount, request.part)

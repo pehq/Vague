@@ -31,7 +31,6 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local Names = require(ReplicatedStorage.SharedWeaponSystem.Scripts.Names)
 local WeaponTypes = require(ReplicatedStorage.SharedWeaponSystem.Scripts.WeaponTypes)
 local RollbackMath = require(script.Parent.Parent.Shot.RollbackMath)
-local RollbackHitbox = require(ServerScriptService.ServerPackages.RollbackHitbox)
 
 -- How far from a shot's ray a character's CURRENT position may be and still be tested: how far a
 -- fast character can move during the longest rewind, plus a hitbox's size.
@@ -99,7 +98,7 @@ Initializes lag-compensated hitboxes and registers player characters and tagged 
 ]=]
 function Rollback.start()
 	local loaded, result = pcall(function()
-		return RollbackHitbox
+		return require(ServerScriptService.ServerPackages.RollbackHitbox)
 	end)
 	if not loaded then
 		warn(`[Vague] RollbackHitbox is not available, so lag compensation is OFF: {result}`)

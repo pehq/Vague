@@ -1,41 +1,33 @@
 # NPC weapons
 
-`ServerWeaponSystem.NpcGuns` is the public server API for controlling NPC-held weapons. It contains no pathfinding or target-selection AI; your NPC controller decides when and where to aim.
-
-Require it from a server Script:
+`ServerWeaponSystem.Core.NpcGuns` is the server API for NPC-held weapons. It contains no pathfinding or target selection; your NPC controller decides when and where to shoot. Make one object per NPC.
 
 ```lua
 local ServerScriptService = game:GetService("ServerScriptService")
-local NpcGuns = require(ServerScriptService.ServerWeaponSystem.NpcGuns)
-```
+local NpcGuns = require(ServerScriptService.ServerWeaponSystem.Core.NpcGuns)
 
-The NPC must be a living non-player `Model` with a `Humanoid`. Its Tool must be configured like a player weapon (including the gun tag and `WeaponData` attribute), and the server gun service must have started.
+local shooter = NpcGuns.new(npc) -- a non-player Model with a Humanoid
+shooter:Equip(tool) -- tagged Tool with a WeaponData attribute
 
-```lua
-local function engage(npc: Model, tool: Tool, targetPosition: Vector3)
-    if not NpcGuns.get(npc) then
-        if not NpcGuns.equip(npc, tool) then
-            return
-        end
-        -- Tool setup is event-driven; the gun may not be available immediately.
+local function engage(targetPosition: Vector3)
+    local gun = shooter:GetGun()
+    if not gun then
+        return -- not set up yet
     end
-
-    NpcGuns.aim(npc, targetPosition)
-    NpcGuns.fire(npc, targetPosition)
-end
-
-local function disengage(npc: Model)
-    NpcGuns.stop(npc)
+    if gun.Data.RELOAD and gun.Ammo <= 0 then
+        shooter:Reload()
+    else
+        shooter:Fire(targetPosition) -- also updates aim while held
+    end
 end
 ```
 
 ## Methods
 
-- `NpcGuns.equip(npc, tool)` asks the NPC Humanoid to equip the Tool. It returns `false` if the NPC is not a living non-player character. Gun configuration happens asynchronously through the tagged-Tool service, so poll `NpcGuns.get(npc)` or otherwise wait for setup before firing.
-- `NpcGuns.get(npc)` returns the internal Gun controller once setup has completed, or `nil`.
-- `NpcGuns.aim(npc, target)` updates the aim ray from the NPC's `Head`, falling back to `HumanoidRootPart`.
-- `NpcGuns.fire(npc, target)` pulls the trigger. Automatic weapons continue while held; semi and burst weapons are rate-limited by the NPC helper and fire once per call.
-- `NpcGuns.stop(npc)` releases the trigger. A burst already accepted by the firing controller is allowed to finish.
-- `NpcGuns.reload(npc)` requests a reload. NPCs do not reload automatically.
-
-`NpcGuns.get` exposes the underlying Gun object for observation (for example `Ammo`, `Reloading`, and its signals). Treat its internal state as owned by the weapon system; use the helper methods rather than changing fields directly.
+- `Equip(tool)` puts the Tool in the NPC's hands. Setup finishes a moment later.
+- `GetGun()` returns the Gun, or `nil`. Read its state and signals; do not write to it.
+- `Aim(target)` updates the aim without pulling the trigger.
+- `Fire(target)` pulls the trigger. Semi and burst weapons fire once per call, no faster than `FIRERATE`.
+- `Stop()` releases the trigger. A started burst finishes.
+- `Reload()` reloads. NPCs never reload on their own.
+- `Destroy()` stops firing and detaches the object from the NPC.

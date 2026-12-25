@@ -121,6 +121,17 @@ function Presentation.attach(gun)
 	local data = gun.Data
 	local trove = gun.Trove
 
+	-- Tracers start at an Attachment tagged VagueMuzzle. Without one they would be
+	-- skipped, so make one at the Handle (where the bullets already come from).
+	local muzzleHandle = tool:FindFirstChild("Handle")
+	if muzzleHandle and #Aim.muzzleAttachments(tool) == 0 then
+		warn(`[Vague] {tool:GetFullName()} has no VagueMuzzle attachment; using the Handle`)
+		local muzzle = Instance.new("Attachment")
+		muzzle.Name = "VagueMuzzle"
+		muzzle:AddTag("VagueMuzzle")
+		muzzle.Parent = muzzleHandle
+	end
+
 	tool:SetAttribute(Names.Attributes.Name, data.NAME or "Unnamed Gun")
 	tool:SetAttribute(Names.Attributes.Description, data.DESCRIPTION or "")
 	tool:SetAttribute(Names.Attributes.Ammo, gun.Ammo)
