@@ -1,0 +1,1 @@
+"use strict";(self.webpackChunkdocs=self.webpackChunkdocs||[]).push([[1078],{84410:e=>{e.exports=JSON.parse('{"sourceUrl":"https://github.com/pehq/Vague/blob/master","baseUrl":"/Vague/","classOrder":[],"apiCategories":[]}')}}]);

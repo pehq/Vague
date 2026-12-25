@@ -1,0 +1,1 @@
+"use strict";(self.webpackChunkdocs=self.webpackChunkdocs||[]).push([[7501],{28754:a=>{a.exports=JSON.parse('{"functions":[],"properties":[],"types":[],"name":"validateWeaponData","desc":"Validation function for weapon configuration tables.","source":{"line":7,"path":"src/shared/SharedWeaponSystem/Utils/validateWeaponData.luau"}}')}}]);

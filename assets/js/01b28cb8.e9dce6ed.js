@@ -1,0 +1,1 @@
+"use strict";(self.webpackChunkdocs=self.webpackChunkdocs||[]).push([[2259],{17017:e=>{e.exports=JSON.parse('{"functions":[],"properties":[],"types":[],"name":"WeaponTypes","desc":"Shared Luau type definitions for weapon data, shots, firing contexts, and damage requests.","source":{"line":7,"path":"src/shared/SharedWeaponSystem/Scripts/WeaponTypes.luau"}}')}}]);
