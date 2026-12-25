@@ -1,3 +1,8 @@
+--[=[
+@class Cache
+Client-side cache for weapon configuration modules.
+]=]
+
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SharedWeaponSystem = ReplicatedStorage.SharedWeaponSystem
 local WeaponData = SharedWeaponSystem.WeaponData
@@ -6,6 +11,10 @@ local WeaponData = SharedWeaponSystem.WeaponData
 local Cache = {}
 Cache.WeaponCache = {}
 
+--[=[
+Loads and returns the cached weapon configuration identified by its module name.
+@param weaponDataName string -- Name of the weapon configuration module.
+]=]
 function Cache.Get(weaponDataName:string)
 	local data = nil
 	

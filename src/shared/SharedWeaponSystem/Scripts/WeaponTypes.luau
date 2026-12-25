@@ -1,4 +1,9 @@
 --!strict
+
+--[=[
+@class WeaponTypes
+Shared Luau type definitions for weapon data, shots, firing contexts, and damage requests.
+]=]
 -- Luau types shared by the weapon system. Annotate a weapon module with
 -- `local data: WeaponTypes.WeaponData = { ... }` and the type checker will catch
 -- a misspelled field.

@@ -1,4 +1,9 @@
 --!nonstrict
+
+--[=[
+@class GunService
+Server-side registry and lifecycle service for player and NPC weapon Tools.
+]=]
 -- Finds every gun, owns the Gun objects, and steps the ones that are firing.
 --
 -- A gun is any Tool tagged with Names.Tags.Gun that sits in a player's Backpack
@@ -162,18 +167,33 @@ local function onTagged(tool: Instance)
 end
 
 -- The gun the player is holding, or nil.
+--[=[
+Returns the weapon instance currently equipped by a player, or `nil`.
+@param player any -- Player whose equipped weapon is being queried or controlled.
+]=]
 function GunService.getEquipped(player: Player): any?
 	local character = player.Character
 	return character and equipped[character]
 end
 
 -- The gun any character (player or NPC) is holding, or nil.
+--[=[
+Returns the weapon instance equipped by a player or NPC character, or `nil`.
+@param character any -- Character Model to inspect.
+]=]
 function GunService.getEquippedByCharacter(character: Model): any?
 	return equipped[character]
 end
 
 -- Remember where a player is aiming (their camera's origin and unit direction), and
 -- pass it to the gun they are holding.
+--[=[
+Records the player's camera aim and forwards it to their equipped gun.
+@param player any -- Player whose equipped weapon is being queried or controlled.
+@param origin any -- World-space origin of the aim ray.
+@param direction any -- Unit direction vector of the aim ray.
+@param clientTime any -- Optional client/server-synchronized timestamp used for lag compensation.
+]=]
 function GunService.setAim(player: Player, origin: Vector3, direction: Vector3, clientTime: number?)
 	aims[player] = { origin = origin, direction = direction, time = clientTime }
 
@@ -184,6 +204,14 @@ function GunService.setAim(player: Player, origin: Vector3, direction: Vector3, 
 end
 
 -- `origin` and `direction` are the aim at the click (both or neither).
+--[=[
+Presses or releases the player's trigger. Supply both aim values to associate the trigger event with that aim sample.
+@param player any -- Player whose equipped weapon is being queried or controlled.
+@param held any -- Whether the trigger is currently held.
+@param origin any -- World-space origin of the aim ray.
+@param direction any -- Unit direction vector of the aim ray.
+@param clientTime any -- Optional client/server-synchronized timestamp used for lag compensation.
+]=]
 function GunService.shoot(player: Player, held: boolean, origin: Vector3?, direction: Vector3?, clientTime: number?)
 	if origin and direction then
 		aims[player] = { origin = origin, direction = direction, time = clientTime }
@@ -195,6 +223,10 @@ function GunService.shoot(player: Player, held: boolean, origin: Vector3?, direc
 	end
 end
 
+--[=[
+Requests a reload for the player's currently equipped gun.
+@param player any -- Player whose equipped weapon is being queried or controlled.
+]=]
 function GunService.reload(player: Player)
 	local gun = GunService.getEquipped(player)
 	if gun then
@@ -202,6 +234,10 @@ function GunService.reload(player: Player)
 	end
 end
 
+--[=[
+Starts weapon discovery and the server firing update loop. Call once during server startup.
+
+]=]
 function GunService.start()
 	CollectionService:GetInstanceAddedSignal(Names.Tags.Gun):Connect(onTagged)
 	for _, tool in CollectionService:GetTagged(Names.Tags.Gun) do

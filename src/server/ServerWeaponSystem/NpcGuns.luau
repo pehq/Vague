@@ -1,4 +1,9 @@
 --!nonstrict
+
+--[=[
+@class NpcGuns
+Server API for equipping and controlling weapons on NPC characters.
+]=]
 -- Server API that lets non-player characters use guns. It holds no AI: your NPC
 -- system decides who to shoot and when, and calls these functions.
 --
@@ -48,11 +53,20 @@ local function aimRay(npc: Model, target: Vector3): (Vector3?, Vector3?)
 end
 
 -- The gun the NPC is holding, or nil (none, or not set up yet).
+--[=[
+Returns the gun currently associated with an NPC, or `nil` when it has none.
+@param npc any -- NPC character Model controlled by the server AI.
+]=]
 function NpcGuns.get(npc: Model): any?
 	return GunService.getEquippedByCharacter(npc)
 end
 
 -- Puts `tool` in the NPC's hands. Returns false if the NPC cannot hold it.
+--[=[
+Equips a configured weapon Tool on an NPC and associates it with the server weapon system.
+@param npc any -- NPC character Model controlled by the server AI.
+@param tool any -- Weapon Tool containing the muzzle attachments.
+]=]
 function NpcGuns.equip(npc: Model, tool: Tool): boolean
 	local humanoid = livingHumanoid(npc)
 	if not humanoid then
@@ -63,6 +77,11 @@ function NpcGuns.equip(npc: Model, tool: Tool): boolean
 end
 
 -- Updates where the NPC is aiming. Returns false if it has no usable gun.
+--[=[
+Updates the NPC's aim toward a world-space target position.
+@param npc any -- NPC character Model controlled by the server AI.
+@param target any -- World-space position the NPC should aim toward.
+]=]
 function NpcGuns.aim(npc: Model, target: Vector3): boolean
 	local gun = NpcGuns.get(npc)
 	if not gun or not livingHumanoid(npc) then
@@ -79,6 +98,11 @@ end
 
 -- Pulls the trigger. An Auto gun keeps firing until stop(), an empty magazine or
 -- death. Semi and Burst guns fire once per call. Returns true if the gun is firing.
+--[=[
+Starts firing toward a world-space target position. The NPC must already have a gun equipped.
+@param npc any -- NPC character Model controlled by the server AI.
+@param target any -- World-space position the NPC should aim toward.
+]=]
 function NpcGuns.fire(npc: Model, target: Vector3): boolean
 	local gun = NpcGuns.get(npc)
 	if not gun or not livingHumanoid(npc) then
@@ -115,6 +139,10 @@ function NpcGuns.fire(npc: Model, target: Vector3): boolean
 end
 
 -- Releases the trigger. A burst that has started still finishes.
+--[=[
+Releases the NPC's trigger and stops continuous firing.
+@param npc any -- NPC character Model controlled by the server AI.
+]=]
 function NpcGuns.stop(npc: Model)
 	local gun = NpcGuns.get(npc)
 	if gun then
@@ -122,6 +150,10 @@ function NpcGuns.stop(npc: Model)
 	end
 end
 
+--[=[
+Requests a reload for the NPC's currently equipped gun.
+@param npc any -- NPC character Model controlled by the server AI.
+]=]
 function NpcGuns.reload(npc: Model)
 	local gun = NpcGuns.get(npc)
 	if gun and livingHumanoid(npc) then

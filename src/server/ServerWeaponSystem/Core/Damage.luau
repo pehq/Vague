@@ -1,4 +1,9 @@
 --!nonstrict
+
+--[=[
+@class Damage
+Damage policy and damage application for weapon hits.
+]=]
 -- Applies damage to humanoids and announces what happened.
 --
 -- Other code (kill feeds, scoreboards, the damage indicator) reacts through the
@@ -62,6 +67,10 @@ local settings = {
 }
 
 -- Replace any of the settings above. Unspecified settings keep their defaults.
+--[=[
+Overrides the friendly-fire and protected-humanoid policies. Unspecified policies retain their defaults.
+@param overrides any -- Optional replacements for damage-policy callbacks.
+]=]
 function Damage.configure(overrides: { friendlyFire: (() -> boolean)?, isProtected: ((Humanoid) -> boolean)? })
 	if overrides.friendlyFire then
 		settings.friendlyFire = overrides.friendlyFire
@@ -72,6 +81,10 @@ function Damage.configure(overrides: { friendlyFire: (() -> boolean)?, isProtect
 end
 
 -- Returns true if damage was applied.
+--[=[
+Validates and applies a damage request, then fires the Hit and (when lethal) Killed signals.
+@param request any -- Structured damage request containing victim, amount, and optional attacker and hit part.
+]=]
 function Damage.Apply(request: DamageRequest): boolean
 	local victim = request.victim
 	local character = victim.Parent

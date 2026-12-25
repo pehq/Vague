@@ -1,4 +1,9 @@
 --!strict
+
+--[=[
+@class Resolve
+World and character hit resolution for a constructed shot.
+]=]
 -- Turns a Shot into what it hit: casts the ray (following ricochets) and works
 -- out which humanoid and body part were struck.
 --
@@ -30,6 +35,10 @@ local HITBOX_LIMBS: { [string]: Enum.Limb } = {
 
 -- Humanoid and limb belonging to a struck part, or nil if it is not part of a
 -- humanoid's character. Accessories count as part of the character.
+--[=[
+Finds the Humanoid associated with a hit part, when one exists.
+@param part any -- The part argument.
+]=]
 function Resolve.humanoidFromPart(part: BasePart): (Humanoid?, Enum.Limb?)
 	local model = part:FindFirstAncestorOfClass("Model")
 	if not model then
@@ -44,6 +53,11 @@ function Resolve.humanoidFromPart(part: BasePart): (Humanoid?, Enum.Limb?)
 	return humanoid, HITBOX_LIMBS[part.Name] or humanoid:GetLimb(part)
 end
 
+--[=[
+Resolves a shot against world geometry and registered rollback targets, applying eligible damage.
+@param ctx any -- Shot context supplied by the shot pipeline.
+@param shot any -- Shot description to resolve.
+]=]
 function Resolve.resolve(ctx: ShotContext, shot: Shot): ShotResult
 	local path: { Vector3 } = { shot.origin }
 	local hits: { HitInfo } = {}

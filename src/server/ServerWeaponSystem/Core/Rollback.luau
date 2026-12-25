@@ -1,4 +1,9 @@
 --!nonstrict
+
+--[=[
+@class Rollback
+Historical character hitbox registration and lag-compensated hit testing.
+]=]
 -- Lag compensation, using the RollbackHitbox library.
 --
 -- A player sees other players slightly in the past, so a shot that is aimed at what they see
@@ -88,6 +93,10 @@ local function register(character: Model)
 end
 
 -- Call once at startup, before any shots can be fired.
+--[=[
+Initializes lag-compensated hitboxes and registers player characters and tagged NPCs. Call once at startup.
+
+]=]
 function Rollback.start()
 	local loaded, result = pcall(function()
 		return RollbackHitbox
@@ -130,22 +139,38 @@ function Rollback.start()
 	end
 end
 
+--[=[
+Returns whether lag compensation is currently enabled.
+
+]=]
 function Rollback.isEnabled(): boolean
 	return enabled
 end
 
 -- Switch lag compensation off and on, for comparing the two while testing. Hitboxes stay
 -- attached either way. Returns the new state (it stays false if the library never loaded).
+--[=[
+Enables or disables lag compensation when its dependency loaded; returns the resulting state.
+@param value any -- New enabled state.
+]=]
 function Rollback.setEnabled(value: boolean): boolean
 	enabled = library ~= nil and value
 	return enabled
 end
 
+--[=[
+Returns whether a character is currently registered for historical hitbox testing.
+@param character any -- Character Model to inspect.
+]=]
 function Rollback.isRegistered(character: Model): boolean
 	return registered[character] == true
 end
 
 -- The registered characters. Do not modify the returned table.
+--[=[
+Returns the current registered-character array. Treat the returned array as read-only.
+
+]=]
 function Rollback.registeredCharacters(): { Model }
 	return registeredList
 end

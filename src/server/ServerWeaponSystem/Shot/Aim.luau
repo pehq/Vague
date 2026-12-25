@@ -1,4 +1,9 @@
 --!strict
+
+--[=[
+@class Aim
+Aim sampling, muzzle lookup, and shot-direction construction helpers.
+]=]
 -- Where a gun's bullets start and where they are pointed.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -10,6 +15,10 @@ local WeaponTypes = require(ReplicatedStorage.SharedWeaponSystem.Scripts.WeaponT
 local Aim = {}
 
 -- The attachment bullets leave from, or nil if the tool has none.
+--[=[
+Returns the muzzle attachments available on a weapon Tool.
+@param tool any -- Weapon Tool containing the muzzle attachments.
+]=]
 function Aim.muzzleAttachments(tool: Tool): {Attachment?}
 	local Atts = tool:QueryDescendants("Attachment.VagueMuzzle")
 	
@@ -18,6 +27,11 @@ end
 
 -- World position bullets leave from. Falls back to the Handle's position when
 -- the tool has no attachment.
+--[=[
+Returns the world position of the requested muzzle attachment when available.
+@param tool any -- Weapon Tool containing the muzzle attachments.
+@param index any -- One-based shot or muzzle index, depending on the method.
+]=]
 function Aim.muzzlePosition(tool: Tool, index: number): Vector3?
 	if index == nil then index = 1 end
 
@@ -44,6 +58,10 @@ function Aim.muzzlePosition(tool: Tool, index: number): Vector3?
 end
 
 -- Straight out of the handle, used before a shooter has reported any aim.
+--[=[
+Returns a fallback firing direction derived from the weapon when no sampled aim is available.
+@param tool any -- Weapon Tool containing the muzzle attachments.
+]=]
 function Aim.fallbackDirection(tool: Tool): Vector3
 	local handle = tool:FindFirstChild("Handle")
 	if handle and handle:IsA("BasePart") then
@@ -78,6 +96,12 @@ end
 -- The client only reports a camera origin and direction; the server decides
 -- where the bullet goes. The third value is the shooter's own clock when the shot
 -- was fired (nil if unknown), which a hitscan shot carries as `Shot.fireTime`.
+--[=[
+Builds a shot description from a firing context and shot index, applying configured spread.
+@param ctx any -- Shot context supplied by the shot pipeline.
+@param index any -- One-based shot or muzzle index, depending on the method.
+@param spreadDegrees any -- The spreadDegrees argument.
+]=]
 function Aim.shot(ctx: WeaponTypes.ShotContext, index: number, spreadDegrees: number): (Vector3, Vector3, number?)
 	local muzzle = ctx.muzzleAt(index)
 	local cameraOrigin, cameraDirection = ctx.aimAt(index)
@@ -86,6 +110,12 @@ function Aim.shot(ctx: WeaponTypes.ShotContext, index: number, spreadDegrees: nu
 end
 
 -- Unit direction from `origin` to `target`, with up to `spreadDegrees` of random spread.
+--[=[
+Builds a direction from an origin toward a target with angular spread.
+@param origin any -- World-space origin of the aim ray.
+@param target any -- World-space position the NPC should aim toward.
+@param spreadDegrees any -- The spreadDegrees argument.
+]=]
 function Aim.direction(origin: Vector3, target: Vector3, spreadDegrees: number): Vector3
 	local offset = target - origin
 	if offset.Magnitude < 1e-3 then

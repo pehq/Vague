@@ -1,4 +1,9 @@
 --!nonstrict
+
+--[=[
+@class Gun
+Stateful server-side controller for one equipped weapon Tool.
+]=]
 -- One gun: its ammo, trigger and reload state, and what it announces.
 --
 -- A Gun owns its state; nothing else writes it. It decides *when* to fire (with
@@ -31,6 +36,12 @@ local ignoredByGuns = require(SharedFolder.Scripts.RayFilter)
 local Gun = {}
 Gun.__index = Gun
 
+--[=[
+Creates a server-side gun controller for a Tool and its validated weapon data.
+@param tool Tool -- Weapon Tool containing the muzzle attachments.
+@param dataName string -- Name of the weapon data module.
+@param data any -- Validated weapon configuration table.
+]=]
 function Gun.new(tool: Tool, dataName: string, data)
 	local self = setmetatable({}, Gun)
 
@@ -79,6 +90,10 @@ function Gun.new(tool: Tool, dataName: string, data)
 end
 
 -- The raycast filter for this gun, excluding whoever holds it.
+--[=[
+Returns raycast parameters that exclude the gun's current holder.
+
+]=]
 function Gun:GetFilter(): RaycastParams
 	self._filter.FilterDescendantsInstances = if self.Character then { self.Character } else {}
 	return self._filter
@@ -86,6 +101,10 @@ end
 
 -- Like GetFilter, but it also skips `characters`: the ones whose hits are decided by lag
 -- compensation instead of by the raycast (see Rollback).
+--[=[
+Returns raycast parameters that exclude the holder and the supplied lag-compensated characters.
+@param characters any -- The characters argument.
+]=]
 function Gun:GetHitscanFilter(characters: { Instance }): RaycastParams
 	local list = table.clone(characters)
 	if self.Character then
@@ -97,6 +116,10 @@ end
 
 -- The raycast filter for the aim ray: like GetFilter, and it also skips the
 -- shared RayFilter list (things guns should not aim at).
+--[=[
+Returns raycast parameters for aim sampling, excluding the holder and shared ray-filter instances.
+
+]=]
 function Gun:GetAimFilter(): RaycastParams
 	local list = table.clone(ignoredByGuns)
 	if self.Character then
@@ -132,10 +155,18 @@ function Gun:_cancelReloadThread()
 	end
 end
 
+--[=[
+Returns whether this gun currently has a character holder.
+
+]=]
 function Gun:IsEquipped(): boolean
 	return self.Character ~= nil
 end
 
+--[=[
+Associates the gun with the character that equipped its Tool.
+@param character any -- Character Model to inspect.
+]=]
 function Gun:Equip(character: Model)
 	if self.Character == character then
 		return
@@ -146,6 +177,10 @@ function Gun:Equip(character: Model)
 	self.OnEquip:Fire(character)
 end
 
+--[=[
+Stops firing and reload activity, then clears the gun's character.
+
+]=]
 function Gun:Unequip()
 	if not self.Character then
 		return
@@ -161,6 +196,12 @@ end
 -- Record where the shooter is aiming: the camera's origin and unit direction.
 -- `clientTime` is their workspace server time when they aimed, used for lag
 -- compensation. The sample is stamped with the time it arrived.
+--[=[
+Adds a camera-origin and direction sample to the gun's aim history.
+@param origin any -- World-space origin of the aim ray.
+@param direction any -- Unit direction vector of the aim ray.
+@param clientTime any -- Optional client/server-synchronized timestamp used for lag compensation.
+]=]
 function Gun:SetAim(origin: Vector3, direction: Vector3, clientTime: number?)
 	self.AimHistory:Add(os.clock(), origin, direction, clientTime)
 end
@@ -168,6 +209,13 @@ end
 -- Pull (held = true) or release (held = false) the trigger. A pull may carry the
 -- aim at the click (`origin` + `direction`), which replaces the aim history so
 -- the first shot goes exactly where the shooter was pointing.
+--[=[
+Updates trigger state and optionally supplies the aim sample captured at the trigger event.
+@param held any -- Whether the trigger is currently held.
+@param origin any -- World-space origin of the aim ray.
+@param direction any -- Unit direction vector of the aim ray.
+@param clientTime any -- Optional client/server-synchronized timestamp used for lag compensation.
+]=]
 function Gun:SetTrigger(held: boolean, origin: Vector3?, direction: Vector3?, clientTime: number?)
 	if not self.Character or self.Reloading then
 		return
@@ -195,12 +243,21 @@ function Gun:SetTrigger(held: boolean, origin: Vector3?, direction: Vector3?, cl
 end
 
 -- Stop firing right now.
+--[=[
+Immediately cancels the current firing state.
+
+]=]
 function Gun:Cancel()
 	self._fire = FireController.cancel(self._fire)
 	self:_syncShooting()
 end
 
 -- Called every frame while the gun is firing (see GunService).
+--[=[
+Advances firing by one server update and resolves any shots that became due.
+@param dt any -- The dt argument.
+@param now any -- Current time in seconds on the firing controller's clock.
+]=]
 function Gun:Step(dt: number, now: number)
 	if not self.Character then
 		return
@@ -244,6 +301,10 @@ function Gun:Step(dt: number, now: number)
 	self:_syncShooting()
 end
 
+--[=[
+Starts a timed reload when the gun is equipped, reload-enabled, and not already full or reloading.
+
+]=]
 function Gun:Reload()
 	local data = self.Data
 	if not self.Character or not data.RELOAD or self.Reloading then
@@ -283,6 +344,10 @@ function Gun:_cancelReload()
 	self.ReloadEnded:Fire(false)
 end
 
+--[=[
+Destroys the gun's owned resources and clears its character reference.
+
+]=]
 function Gun:Destroy()
 	self.Trove:Destroy()
 	self.Character = nil

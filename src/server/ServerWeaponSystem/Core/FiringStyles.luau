@@ -1,4 +1,9 @@
 --!nonstrict
+
+--[=[
+@class FiringStyles
+Registry for selecting the implementation used to construct a weapon's shots.
+]=]
 -- Registry of firing styles. A style is any ModuleScript inside the FiringStyle
 -- folder, found by name: a weapon with GUNTYPE = "Shotgun" uses FiringStyle/Shotgun.
 -- A style that fails to load is skipped with a warning instead of taking the
@@ -29,6 +34,10 @@ for _, child in ServerScriptService.ServerWeaponSystem.FiringStyle:GetChildren()
 end
 
 -- The style for a weapon's GUNTYPE. Unknown or missing types use Default.
+--[=[
+Returns the firing-style implementation registered for a weapon type, falling back according to the module's registry.
+@param gunType any -- Configured firing-style identifier.
+]=]
 function FiringStyles.get(gunType: string?): WeaponTypes.FiringStyle
 	return styles[gunType or DEFAULT] or styles[DEFAULT]
 end

@@ -1,4 +1,9 @@
 --!strict
+
+--[=[
+@class validateWeaponData
+Validation function for weapon configuration tables.
+]=]
 -- Checks a weapon data table once, when a gun is first set up, and returns a
 -- list of problems. An empty list means the data is usable.
 
