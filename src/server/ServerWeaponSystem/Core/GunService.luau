@@ -167,6 +167,11 @@ function GunService.getEquipped(player: Player): any?
 	return character and equipped[character]
 end
 
+-- The gun any character (player or NPC) is holding, or nil.
+function GunService.getEquippedByCharacter(character: Model): any?
+	return equipped[character]
+end
+
 -- Remember where a player is aiming (their camera's origin and unit direction), and
 -- pass it to the gun they are holding.
 function GunService.setAim(player: Player, origin: Vector3, direction: Vector3, clientTime: number?)

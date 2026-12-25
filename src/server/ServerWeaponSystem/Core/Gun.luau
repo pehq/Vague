@@ -206,6 +206,13 @@ function Gun:Step(dt: number, now: number)
 		return
 	end
 
+	-- A dead shooter stops firing, even though the tool is still in their hands.
+	local humanoid = self.Character:FindFirstChildOfClass("Humanoid")
+	if not humanoid or humanoid.Health <= 0 then
+		self:Cancel()
+		return
+	end
+
 	local data = self.Data
 
 	-- RELOAD = false means the gun never runs out: ammo is neither limited nor spent.
