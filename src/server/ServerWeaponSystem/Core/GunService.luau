@@ -17,6 +17,7 @@ local WeaponCache = require(SharedFolder.Scripts.WeaponDataCache)
 local validateWeaponData = require(SharedFolder.Utils.validateWeaponData)
 local Gun = require(script.Parent.Gun)
 local Presentation = require(script.Parent.Presentation)
+local TelemetryHooks = require(script.Parent.TelemetryHooks)
 
 local GunService = {}
 
@@ -102,7 +103,9 @@ local function configure(tool: Tool)
 
 	local gun = Gun.new(tool, dataName, data)
 	guns[tool] = gun
+
 	Presentation.attach(gun)
+	TelemetryHooks.Attach(gun)
 
 	local trove = gun.Trove
 	trove:Connect(tool.Equipped, function()

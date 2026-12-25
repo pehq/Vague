@@ -14,6 +14,7 @@ local Damage = require(script.Parent.Damage)
 local FiringStyles = require(script.Parent.FiringStyles)
 local Presentation = require(script.Parent.Presentation)
 local Rollback = require(script.Parent.Rollback)
+local Telemetry = require(script.Parent.Telemetry)
 
 type ShotContext = WeaponTypes.ShotContext
 type ShotResult = WeaponTypes.ShotResult
@@ -85,7 +86,44 @@ function ShotPipeline.run(gun, times: { number }, now: number, previousMuzzle, m
 		damage = function(humanoid, part, limb, scale)
 			local perLimb = data.BODY_DAMAGE[limb or Enum.Limb.Unknown]
 			local amount = (perLimb or data.BODY_DAMAGE[Enum.Limb.Unknown]) * scale
-			Damage.Apply({ victim = humanoid, amount = amount, attacker = owner, part = part })
+
+			local healthBefore = humanoid.Health
+
+			local applied = Damage.Apply({
+				victim = humanoid,
+				amount = amount,
+				attacker = owner,
+				part = part
+			})
+
+			if not applied then
+				return
+			end
+
+			local shooter = Players:GetPlayerFromCharacter(owner)
+			local target = humanoid.Parent
+			local targetPlayer = if target then
+				Players:GetPlayerFromCharacter(target) else nil
+
+			Telemetry.Log("weapon_hit", {
+				player_id = if shooter then shooter.UserId else nil,
+				target_player_id = if targetPlayer then targetPlayer.UserId else nil,
+
+				weapon_id = gun.DataName,
+
+				damage = healthBefore - humanoid.Health,
+				hit_part = if part then part.Name else nil,
+
+				remaining_health = humanoid.Health,
+			})
+
+			if healthBefore > 0 and humanoid.Health <= 0 then
+				Telemetry.Log("weapon_kill", {
+					player_id = if shooter then shooter.UserId else nil,
+					target_player_id = if targetPlayer then targetPlayer.UserId else nil,
+					weapon_id = gun.DataName,
+				})
+			end
 		end,
 		vfx = Presentation.broadcast,
 	}
