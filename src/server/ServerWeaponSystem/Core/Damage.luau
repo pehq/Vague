@@ -8,6 +8,7 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Debris = game:GetService("Debris")
 
 local SharedFolder = ReplicatedStorage:WaitForChild("SharedWeaponSystem")
 local Packages = ReplicatedStorage.Packages
@@ -22,6 +23,23 @@ type DamageRequest = WeaponTypes.DamageRequest
 local Damage = {}
 Damage.Hit = Signal.new()
 Damage.Killed = Signal.new()
+
+--Script from Roblox's swords Script, kept for backwards compatibility.
+function TagHumanoid(humanoid, player)
+	local Creator_Tag = Instance.new("ObjectValue")
+	Creator_Tag.Name = "creator"
+	Creator_Tag.Value = player
+	Debris:AddItem(Creator_Tag, 2)
+	Creator_Tag.Parent = humanoid
+end
+
+function UntagHumanoid(humanoid)
+	for i, v in pairs(humanoid:GetChildren()) do
+		if v:IsA("ObjectValue") and v.Name == "creator" then
+			v:Destroy()
+		end
+	end
+end
 
 local settings = {
 	-- Return true to let teammates hurt each other.
@@ -76,6 +94,11 @@ function Damage.Apply(request: DamageRequest): boolean
 
 	local healthBefore = victim.Health
 	victim:TakeDamage(request.amount)
+	local plr = Players:GetPlayerFromCharacter(request.attacker)
+	if plr then
+		UntagHumanoid(victim)
+		TagHumanoid(victim, plr)
+	end
 
 	Damage.Hit:Fire(request.attacker, victim, request.amount, request.part)
 	if healthBefore > 0 and victim.Health <= 0 then

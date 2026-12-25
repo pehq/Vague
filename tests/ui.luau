@@ -4,7 +4,7 @@ local Ammo = require("../src/ui/Logic/Ammo")
 local Crosshair = require("../src/ui/Logic/Crosshair")
 local Cursor = require("../src/ui/Logic/Cursor")
 local Device = require("../src/ui/Logic/Device")
-local Names = require("../src/shared/SharedWeaponSystem/Modules/Names")
+local Names = require("../src/shared/SharedWeaponSystem/Scripts/Names")
 
 local passed, failed = 0, 0
 local function test(name: string, fn: () -> ())
