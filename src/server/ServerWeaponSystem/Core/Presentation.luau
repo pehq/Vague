@@ -66,7 +66,7 @@ local function playOneShot(parent: Instance, soundId: string)
 	end
 end
 
-local function playShotSound(sound: Sound)
+function Presentation.playShotSound(sound: Sound)
 	if not sound.Looped then
 		-- The sound may still be playing from the last shot, so play a copy.
 		local copy = sound:Clone()
@@ -80,9 +80,8 @@ end
 
 -- Sends the muzzle flash / tracer VFX for the shots of one step to every client.
 -- Shots that share a vfx kind and group are sent in a single call.
-local function sendVfx(gun, results)
-	local muzzles = Aim.muzzleAttachments(gun.Tool)
-	local muzzle = muzzles[gun._muzzleIndex]
+-- Tells clients to draw `results` as coming from `muzzle`.
+function Presentation.sendVfx(muzzle: Attachment?, results)
 	local remote = RemoteAccess.get(Names.Remotes.VFX)
 
 	local order = {}
@@ -200,9 +199,10 @@ function Presentation.attach(gun)
 			gunAnimator:PlayShot()
 		end
 		if shotSound then
-			playShotSound(shotSound)
+			Presentation.playShotSound(shotSound)
 		end
-		sendVfx(gun, results)
+		local muzzles = Aim.muzzleAttachments(tool)
+		Presentation.sendVfx(muzzles[gun._firedMuzzleIndex] or muzzles[1], results)
 	end)
 
 	trove:Connect(gun.ReloadStarted, function(duration)

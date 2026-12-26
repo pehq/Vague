@@ -88,11 +88,13 @@ function ShotPipeline.run(gun, times: { number }, now: number, previousMuzzle, m
 			local amount = (perLimb or data.BODY_DAMAGE[Enum.Limb.Unknown]) * scale
 
 			local healthBefore = humanoid.Health
+			-- A ShotEmitter credits its owner; a held gun credits its holder.
+			local attacker = if gun.GetAttacker then gun:GetAttacker() else owner
 
 			local applied = Damage.Apply({
 				victim = humanoid,
 				amount = amount,
-				attacker = owner,
+				attacker = attacker,
 				part = part
 			})
 
@@ -100,7 +102,7 @@ function ShotPipeline.run(gun, times: { number }, now: number, previousMuzzle, m
 				return
 			end
 
-			local shooter = Players:GetPlayerFromCharacter(owner)
+			local shooter = Players:GetPlayerFromCharacter(attacker)
 			local target = humanoid.Parent
 			local targetPlayer = if target then
 				Players:GetPlayerFromCharacter(target) else nil

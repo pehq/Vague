@@ -12,4 +12,4 @@ Vague is a Roblox weapon system organized into client, server, and shared module
 
 ## API reference
 
-The source API pages are generated from Moonwave annotations in `src/`. The most useful entry points are `NpcGuns`, `GunService`, `Gun`, `FireController`, `Damage`, and `WeaponTypes`.
+The source API pages are generated from Moonwave annotations in `src/`. The most useful entry points are `NpcGuns`, `ShotEmitter`, `GunService`, `Gun`, `FireController`, `Damage`, and `WeaponTypes`.

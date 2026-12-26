@@ -10,4 +10,4 @@ Use the guides below to install and configure the system, integrate NPC weapons,
 - [Architecture](guides/architecture.md) — server, client, and shared responsibilities.
 - [Telemetry](guides/telemetry.md) — event queue and hook behavior.
 
-The API reference is generated from the documentation annotations in the Luau source. Start with `NpcGuns`, `GunService`, `Gun`, `FireController`, `Damage`, and `WeaponTypes`.
+The API reference is generated from the documentation annotations in the Luau source. Start with `NpcGuns`, `ShotEmitter`, `GunService`, `Gun`, `FireController`, `Damage`, and `WeaponTypes`.

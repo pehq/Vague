@@ -283,6 +283,7 @@ function Gun:Step(dt: number, now: number)
 	self._muzzle = if muzzleNow then { time = now, position = muzzleNow } else nil
 
 	if shots > 0 then
+		self._firedMuzzleIndex = self._muzzleIndex -- the tracers must start where the bullets did
 		if limited then
 			self:_setState("Ammo", self.Ammo - shots)
 		end
