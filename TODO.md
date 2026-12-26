@@ -4,16 +4,17 @@
 - [ ] Configs
 
 ## Combat
+- [ ] Hit handling
 - [ ] Add penetration support
 - [ ] Improve recoil configuration
 - [ ] Add damage falloff
 
 ## NPCs
-- [ ] NPC weapon support
+- [X] NPC weapon support
 
 ## Analytics
-- [ ] Working telemetry
+- [X] Working telemetry
 
 ## Documentation
-- [ ] Document weapon API
-- [ ] Add integration examples
+- [X] Document weapon API
+- [X] Add integration examples

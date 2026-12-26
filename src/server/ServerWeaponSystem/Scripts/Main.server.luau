@@ -13,13 +13,12 @@ local Presentation = require(Core.Presentation)
 local GunService = require(Core.GunService)
 local Net = require(Core.Net)
 local Rollback = require(Core.Rollback)
+local Configs = require(SharedFolder.Configurations)
 
 -- Friendly fire is a switch in the place file: SharedWeaponSystem.Configuration.FriendlyFire.
 Damage.configure({
 	friendlyFire = function()
-		local configuration = SharedFolder:FindFirstChild("Configuration")
-		local value = configuration and configuration:FindFirstChild("FriendlyFire")
-		return value ~= nil and value.Value == true
+		return Configs.FRIENDLY_FIRE ~= nil and Configs.FRIENDLY_FIRE == true
 	end,
 })
 
