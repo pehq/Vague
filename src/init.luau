@@ -22,7 +22,6 @@ local function SetUp()
 	--load assets
 	script.assets.ToolStorage.Parent = Vague.SharedWeaponSystem
 	script.assets.Models.Parent = Vague.SharedWeaponSystem
-	script.assets.Configuration.Parent = Vague.SharedWeaponSystem
     script.assets.GuiValues.Parent = Vague.ClientWeaponSystem
     script.assets.Controls.Parent = Vague.ClientWeaponSystem
     

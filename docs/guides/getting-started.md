@@ -20,7 +20,7 @@ The `src/init.luau` model-packaging script moves these folders and the bundled a
 - Client scripts under `ClientWeaponSystem/Scripts` handle local input, first-person presentation, and damage indicators.
 - Shared modules provide names, weapon types, input/state adapters, validation, and weapon data.
 
-The server entry point configures friendly fire from `SharedWeaponSystem.Configuration.FriendlyFire` when that value exists. Without it, the default damage policy disallows teammate damage.
+The server entry point configures friendly fire from `FRIENDLY_FIRE` in `SharedWeaponSystem.Configurations`. Without it, the default damage policy disallows teammate damage.
 
 ## Tool configuration
 
